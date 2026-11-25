@@ -1,10 +1,14 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
+[RequireComponent(typeof(Rigidbody))]
 public class PlayerController : MonoBehaviour
 {
-    [SerializeField] private Transform cameraTransform;
-    [SerializeField] private bool faceMoveDirection;
+    [Header("First-person camera")]
+    [SerializeField] private Transform cameraTarget;        // child of the player at eye height (y ~ 1.6)
+    [SerializeField] private float lookSensitivity = 0.1f;
+    [SerializeField] private float minPitch = -80f;
+    [SerializeField] private float maxPitch = 80f;
 
     [Header("Movement")]
     [SerializeField] private float walkSpeed = 2f;      // match the Walk threshold in the blend tree
@@ -18,23 +22,55 @@ public class PlayerController : MonoBehaviour
     private Animator animator;
     private Rigidbody rb;
     private Vector2 moveInput;
+    private Vector2 lookInput;
     private bool isSprinting;
     private bool isGrounded;
+
+    private float yaw;    // left/right, applied to the body
+    private float pitch;  // up/down, applied to the camera only
 
     private static readonly int SpeedHash = Animator.StringToHash("Speed");
     private static readonly int JumpHash = Animator.StringToHash("Jump");
     private static readonly int AttackHash = Animator.StringToHash("Attack");
     private GameUI gameUI;
+
     void Awake()
     {
         rb = GetComponent<Rigidbody>();
         animator = GetComponentInChildren<Animator>();
         gameUI = FindAnyObjectByType<GameUI>();
+
+        // Smooth camera motion with a physics-driven body
+        rb.interpolation = RigidbodyInterpolation.Interpolate;
+        // Physics must never tip the player over; we set the Y rotation ourselves
+        rb.constraints = RigidbodyConstraints.FreezeRotation;
+
+        yaw = transform.eulerAngles.y;
+    }
+
+    void OnEnable()
+    {
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
     }
 
     void Update()
     {
+        // Read look input every frame so the camera feels responsive
+        yaw += lookInput.x * lookSensitivity;
+        pitch = Mathf.Clamp(pitch - lookInput.y * lookSensitivity, minPitch, maxPitch);
+
         UpdateAnimator();
+    }
+
+    void LateUpdate()
+    {
+        // Rotate the camera target in world space every frame.
+        // Its position still follows the (interpolated) body, so there is no jitter.
+        if (cameraTarget != null)
+        {
+            cameraTarget.rotation = Quaternion.Euler(pitch, yaw, 0f);
+        }
     }
 
     // Hooked up in the Player Input component (Events > Player > Move)
@@ -43,13 +79,18 @@ public class PlayerController : MonoBehaviour
         moveInput = context.ReadValue<Vector2>();
     }
 
+    // Hooked up in the Player Input component (Events > Player > Look)
+    public void Look(InputAction.CallbackContext context)
+    {
+        lookInput = context.ReadValue<Vector2>();
+        Debug.Log("Look: " + lookInput);
+    }
     // Hooked up in the Player Input component (Events > Player > Sprint)
     public void Sprint(InputAction.CallbackContext context)
     {
-        // true while the button is held, false once it is released
         isSprinting = context.ReadValueAsButton();
-        Debug.Log($"Sprint: {isSprinting} ({context.phase})");
     }
+
     // Hooked up in the Player Input component (Events > Player > Jump)
     public void Jump(InputAction.CallbackContext context)
     {
@@ -63,6 +104,7 @@ public class PlayerController : MonoBehaviour
             }
         }
     }
+
     public void Attack(InputAction.CallbackContext context)
     {
         if (context.performed && isGrounded && animator != null)
@@ -70,18 +112,15 @@ public class PlayerController : MonoBehaviour
             animator.SetTrigger(AttackHash);
         }
     }
+
     void FixedUpdate()
     {
-        Vector3 forward = cameraTransform.forward;
-        Vector3 right = cameraTransform.right;
+        // Body faces where the player looks (left/right only)
+        Quaternion bodyRotation = Quaternion.Euler(0f, yaw, 0f);
+        rb.MoveRotation(bodyRotation);
 
-        forward.y = 0f;
-        right.y = 0f;
-
-        forward.Normalize();
-        right.Normalize();
-
-        Vector3 movement = forward * moveInput.y + right * moveInput.x;
+        // Move relative to the look direction: W = forward, S = backward, A/D = strafe
+        Vector3 movement = bodyRotation * new Vector3(moveInput.x, 0f, moveInput.y);
 
         // Walk or run, scaled by how far the stick is pushed (keyboard is always full)
         float inputAmount = Mathf.Clamp01(moveInput.magnitude);
@@ -94,11 +133,19 @@ public class PlayerController : MonoBehaviour
         horizontal = Vector3.MoveTowards(horizontal, targetVelocity, acceleration * Time.fixedDeltaTime);
 
         rb.linearVelocity = new Vector3(horizontal.x, velocity.y, horizontal.z);
+    }
 
-        if (faceMoveDirection && movement.sqrMagnitude > 0.001f)
+    void OnCollisionEnter(Collision collision)
+    {
+        if (collision.gameObject.CompareTag("Coin"))
         {
-            Quaternion targetRotation = Quaternion.LookRotation(movement, Vector3.up);
-            rb.MoveRotation(Quaternion.Slerp(rb.rotation, targetRotation, 10f * Time.fixedDeltaTime));
+            Coin coin = collision.gameObject.GetComponent<Coin>();
+
+            if (coin != null && gameUI != null)
+            {
+                gameUI.AddScore(coin.GetScoreValue());
+                Destroy(coin.gameObject);
+            }
         }
     }
 
@@ -122,5 +169,4 @@ public class PlayerController : MonoBehaviour
 
         animator.SetFloat(SpeedHash, horizontalSpeed, animDampTime, Time.deltaTime);
     }
-    
 }

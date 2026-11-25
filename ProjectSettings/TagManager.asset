@@ -8,6 +8,10 @@ TagManager:
   - Pickup
   - Crop
   - PickUp
+  - Coin
+  - DamageZone
+  - Toy
+  - Box
   layers:
   - Default
   - TransparentFX
