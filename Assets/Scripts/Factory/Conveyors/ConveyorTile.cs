@@ -20,11 +20,11 @@ public class ConveyorTile : MonoBehaviour
     public readonly List<ConveyorItem> Items = new List<ConveyorItem>();
 
     public bool IsStraight => InSide == OutSide.Opposite();
+    public bool IsFirstOfLine => Line != null && Line.Tiles.Count > 0 && Line.Tiles[0] == this;
+    public bool IsLastOfLine => Line != null && Line.Tiles.Count > 0 && Line.Tiles[Line.Tiles.Count - 1] == this;
     public float Length => FactoryGrid.Instance.CellSize;
     public float Half => Length * 0.5f;
     public Vector3 Center => FactoryGrid.Instance.CellCenter(Cell) + Vector3.up * ConveyorSystem.Instance.BeltHeight;
-
-    private readonly List<GameObject> visuals = new List<GameObject>();
 
     public void Init(ConveyorLine line, Vector2Int cell, Dir inSide, Dir outSide)
     {
@@ -37,7 +37,20 @@ public class ConveyorTile : MonoBehaviour
         FactoryGrid.Instance.Occupy(cell, this);
         ConveyorSystem.Instance.Register(this);
         BuildVisuals();
-        FactoryLayers.SetItemLayer(gameObject);   // the player walks over belts
+    }
+
+    // A new belt was joined onto this end piece: it now takes boxes in / sends them out on other sides
+    public void SetSides(Dir inSide, Dir outSide)
+    {
+        InSide = inSide;
+        OutSide = outSide;
+        BuildVisuals();
+        foreach (ConveyorItem item in Items)
+        {
+            if (Machine != null) continue;
+            item.ExitSide = OutSide;
+            item.ExitDecided = true;
+        }
     }
 
     // The line was moved: this tile now sits on another cell (its visuals moved with the line)
@@ -265,47 +278,40 @@ public class ConveyorTile : MonoBehaviour
         if (ConveyorSystem.Instance != null) ConveyorSystem.Instance.Unregister(this);
     }
 
-    // ---------- Blockout visuals ----------
+    // ---------- Colliders ----------
 
+    private GameObject blocker;
+
+    // The tile has no visuals (its line's CardRibbon draws the cards), just colliders:
+    // - a whole-cell collider for clicking, on the Items layer, which the player walks through
+    // - the "deck": boxes the shape of the cards (an L for a bend) on the Default layer, so the player can't walk over
+    //   the belt, and toys or teacups dropped on it land on the cards
     private void BuildVisuals()
     {
         ConveyorSystem sys = ConveyorSystem.Instance;
-        float width = Length * sys.BeltWidth;
-        float thickness = sys.BeltHeight;
+        float height = sys.BeltHeight;
+        var col = GetComponent<BoxCollider>();
+        if (col == null) col = gameObject.AddComponent<BoxCollider>();
+        col.center = new Vector3(0f, height * 0.5f, 0f);
+        col.size = new Vector3(Length * 0.98f, height, Length * 0.98f);
+        if (FactoryLayers.Items >= 0) gameObject.layer = FactoryLayers.Items;
 
-        // Two halves: entry edge -> centre, centre -> exit edge (that makes bends work)
-        MakeHalf(InSide, width, thickness, sys.BeltMaterial);
-        MakeHalf(OutSide, width, thickness, sys.BeltMaterial);
-
-        // Arrow on the exit half showing the direction
-        var arrow = MakeCube("Arrow", sys.ArrowMaterial);
-        arrow.transform.position = Center + OutSide.ToVector3() * (Half * 0.5f) + Vector3.up * 0.01f;
-        arrow.transform.rotation = OutSide.ToRotation() * Quaternion.Euler(0f, 45f, 0f);
-        arrow.transform.localScale = new Vector3(width * 0.3f, 0.02f, width * 0.3f);
-
-        // One collider for clicking the tile
-        var col = gameObject.AddComponent<BoxCollider>();
-        col.center = new Vector3(0f, thickness * 0.5f, 0f);
-        col.size = new Vector3(Length * 0.98f, thickness, Length * 0.98f);
+        if (blocker != null) Destroy(blocker);
+        blocker = new GameObject("Deck");
+        blocker.transform.SetParent(transform, false);
+        blocker.layer = 0;
+        float width = sys.CardWidth + 0.1f;
+        AddDeckHalf(InSide, width, height);
+        AddDeckHalf(OutSide, width, height);
     }
 
-    private void MakeHalf(Dir side, float width, float thickness, Material material)
+    // From just behind the centre to the edge on that side
+    private void AddDeckHalf(Dir side, float width, float height)
     {
-        var half = MakeCube("Belt " + side, material);
-        Vector3 floorCenter = FactoryGrid.Instance.CellCenter(Cell);
-        half.transform.position = floorCenter + side.ToVector3() * (Half * 0.5f - width * 0.25f) + Vector3.up * (thickness * 0.5f);
-        half.transform.rotation = side.ToRotation();
-        half.transform.localScale = new Vector3(width, thickness, Half + width * 0.5f);
-    }
-
-    private GameObject MakeCube(string objectName, Material material)
-    {
-        var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        go.name = objectName;
-        Destroy(go.GetComponent<Collider>());
-        go.transform.SetParent(transform, true);
-        if (material != null) go.GetComponent<Renderer>().sharedMaterial = material;
-        visuals.Add(go);
-        return go;
+        Vector3 dir = side.ToVector3();
+        float length = Half + width * 0.5f;
+        var box = blocker.AddComponent<BoxCollider>();
+        box.center = dir * ((Half - width * 0.5f) * 0.5f) + Vector3.up * (height * 0.5f);
+        box.size = Mathf.Abs(dir.x) > 0.5f ? new Vector3(length, height, width) : new Vector3(width, height, length);
     }
 }

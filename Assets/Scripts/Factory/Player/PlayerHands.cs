@@ -31,6 +31,7 @@ public class PlayerHands : MonoBehaviour
 
     // A press on a machine / belt: a short click opens its menu, dragging moves it
     private FactoryComponent pressedComponent;
+    private bool pressedWasSelected;
     private Vector2 pressScreen;
     private Vector2Int pressCell;
     private const float DragPixels = 12f;
@@ -54,12 +55,13 @@ public class PlayerHands : MonoBehaviour
         bool placing = BuildController.Instance != null && BuildController.Instance.IsPlacing;
         if (overUI || placing) { HoverHint = ""; return; }
 
-        // Pressed on a machine earlier: drag = move it, release = open its menu
+        // Pressed on a machine earlier: release = select it (blue, menu open); drag = move it, but only if it was
+        // already selected before this press
         if (pressedComponent != null)
         {
             if (mouse.leftButton.isPressed && (screen - pressScreen).magnitude > DragPixels)
             {
-                if (pressedComponent.CanMove) BuildController.Instance.BeginMove(pressedComponent, pressCell, true);
+                if (pressedWasSelected && pressedComponent.CanMove) BuildController.Instance.BeginMove(pressedComponent, pressCell, true);
                 pressedComponent = null;
                 return;
             }
@@ -73,8 +75,11 @@ public class PlayerHands : MonoBehaviour
         HoverHint = TryGetClicked(screen, out RaycastHit hover) ? Describe(hover) : "";
         if (mouse.leftButton.wasPressedThisFrame)
         {
-            if (FactoryUI.Instance != null) FactoryUI.Instance.HideMenu();
+            // Remember what was selected: pressing it again may start a move; anything else deselects it
+            FactoryComponent selected = FactoryUI.Instance != null ? FactoryUI.Instance.MenuTarget : null;
             HandleClick(screen);
+            pressedWasSelected = selected != null && pressedComponent == selected;
+            if (!pressedWasSelected && FactoryUI.Instance != null && FactoryUI.Instance.MenuTarget == selected) FactoryUI.Instance.HideMenu();
         }
         if (mouse.rightButton.wasPressedThisFrame && held != null) DropAt(transform.position + transform.forward * 2f + Vector3.up * 1f);
     }
@@ -128,6 +133,7 @@ public class PlayerHands : MonoBehaviour
         }
 
         Box clickedBox = t.GetComponentInParent<Box>();
+        if (clickedBox != null && clickedBox.Locked) { PressComponentAt(t, hit.point); return; }   // the boxer's cup: select the boxer
         if (clickedBox != null)
         {
             if (!InReach(hit.point)) { TooFar(); return; }
@@ -245,11 +251,11 @@ public class PlayerHands : MonoBehaviour
 
         if (held == null)
         {
-            if (t.GetComponentInParent<BoxPile>() != null) return "Click: take an empty box" + far;
+            if (t.GetComponentInParent<BoxPile>() != null) return "Click: take an empty teacup" + far;
             Toy toy = t.GetComponentInParent<Toy>();
             if (toy != null) return $"Click: pick up the {(toy.Definition != null ? toy.Definition.toyName : "toy")}" + far;
             Box box = t.GetComponentInParent<Box>();
-            if (box != null) return (box.IsFilled ? "Click: pick up the box" : "Click: pick up the empty box") + far;
+            if (box != null && !box.Locked) return (box.IsFilled ? "Click: pick up the teacup" : "Click: pick up the empty teacup") + far;
             FactoryComponent c = SelectableAt(t);
             return c != null ? $"Click: menu for {c.DisplayName}   Drag: move it" : "";
         }
@@ -276,9 +282,10 @@ public class PlayerHands : MonoBehaviour
     {
         ConveyorMachine machine = t.GetComponentInParent<ConveyorMachine>();
         ConveyorTile tile = t.GetComponentInParent<ConveyorTile>();
-        return machine != null ? machine
+        FactoryComponent c = machine != null ? machine
              : tile != null ? (tile.Machine != null ? tile.Machine : (FactoryComponent)tile.Line)
              : t.GetComponentInParent<FactoryComponent>();
+        return c;
     }
 
     // ---------- Holding ----------

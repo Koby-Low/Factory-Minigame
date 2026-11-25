@@ -110,6 +110,9 @@ public abstract class FactoryComponent : MonoBehaviour
     // Does this component (or a part of it, like a line's tiles or a chute's bin) own that grid occupant?
     public virtual bool Owns(Component occupant) => occupant == this;
 
+    // Everything that is selected and moves together with this (a belt: every belt connected to it)
+    public virtual List<Transform> MoveParts() => new List<Transform> { transform };
+
     // Name labels lie flat and always read the same way, however the machine is turned
     protected void FaceLabelsUp()
     {
@@ -177,5 +180,40 @@ public static class FactoryLayers
         int layer = Items;
         if (layer < 0) return;
         foreach (Transform t in go.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = layer;
+    }
+}
+
+// Tints things (selected = blue, can't go here = red) without touching their materials
+public static class Highlight
+{
+    public static readonly Color Selected = new Color(0.15f, 0.5f, 1f);
+    public static readonly Color Invalid = new Color(1f, 0.25f, 0.2f);
+
+    // colour null = back to normal
+    public static void Set(IEnumerable<Transform> parts, Color? colour)
+    {
+        var block = new MaterialPropertyBlock();
+        foreach (Transform part in parts)
+        {
+            if (part == null) continue;
+            foreach (Renderer r in part.GetComponentsInChildren<Renderer>())
+            {
+                if (r is ParticleSystemRenderer || r.GetComponent<TextMesh>() != null || r.GetComponent<GrassPatch>() != null) continue;
+                if (r.GetComponentInParent<Box>() != null) continue;   // boxes keep their own tint
+                if (colour.HasValue)
+                {
+                    Color own = r.sharedMaterial != null && r.sharedMaterial.HasProperty("_BaseColor") ? r.sharedMaterial.GetColor("_BaseColor") : Color.white;
+                    block.Clear();
+                    block.SetColor("_BaseColor", Color.Lerp(own, colour.Value, 0.7f));
+                    r.SetPropertyBlock(block);
+                }
+                else r.SetPropertyBlock(null);
+            }
+        }
+        // Lever lamps use the same trick for their colour: give it back
+        foreach (Transform part in parts)
+            if (part != null)
+                foreach (ConveyorLever lever in part.GetComponentsInChildren<ConveyorLever>(true))
+                    if (lever.Line != null) lever.SetOn(lever.Line.Running);
     }
 }

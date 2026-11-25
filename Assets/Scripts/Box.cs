@@ -62,6 +62,12 @@ public class Box : MonoBehaviour
     [SerializeField] private float tiltThreshold = 5f;
     [SerializeField] private float uprightDuration = 0.3f;
 
+    [Header("Contents on show (optional)")]
+    [Tooltip("When set, a toy put in stays visible here (e.g. a hat in a teacup) instead of disappearing.")]
+    [SerializeField] private Transform contentsAnchor;
+    [Tooltip("Moves the stamp and damage markers (e.g. to the rim of a cup, so they don't cover what's inside).")]
+    [SerializeField] private Vector3 markerOffset;
+
     [Header("UI (optional)")]
     [SerializeField] private GameUI gameUI;
 
@@ -89,6 +95,10 @@ public class Box : MonoBehaviour
     public int Tier { get; private set; }
     public float DamageResistance { get; private set; } = 1f;   // multiplies the damage chance
     public bool IsCatching => isCatching;
+    // Held by a machine (the automatic boxer's waiting teacup): the player can't pick it up
+    public bool Locked { get; set; }
+    // Where a toy goes in (just above the inside)
+    public Vector3 ContentsPoint => contentsAnchor != null ? contentsAnchor.position : transform.position + Vector3.up * dropHeight;
     // Distance from the pivot to the top of the walls
     public float TopOffset { get; private set; }
 
@@ -191,7 +201,65 @@ public class Box : MonoBehaviour
         if (toy != null && toy.prefab != null) contentsColours.Add(ObjectColour.Of(toy.prefab));
         IsFilled = true;
         toysBoxed++;
+        if (contentsAnchor != null && toy != null && toy.prefab != null)
+        {
+            GameObject shown = Instantiate(toy.prefab);
+            Toy info = shown.GetComponent<Toy>();
+            if (info != null) { if (info.Definition == null) info.Definition = toy; info.SetQuality(quality); }
+            ShowAsContents(shown);
+        }
         StartCoroutine(CloseFlaps());
+    }
+
+    // A machine drops a real toy straight in (no falling): it's in at once
+    public bool PutInDirectly(GameObject toy)
+    {
+        if (IsFilled || isCatching || toy == null) return false;
+        TakeContentsFrom(toy);
+        StartCoroutine(CloseFlaps());
+        return true;
+    }
+
+    // Remembers what the toy is, then shows it inside (or removes it if this box doesn't show its contents)
+    private void TakeContentsFrom(GameObject toy)
+    {
+        ContentsName = toy.name.Replace("(Clone)", "").Trim();
+        contentsColours.Add(ObjectColour.Of(toy));
+        Toy toyInfo = toy.GetComponent<Toy>();
+        ContentsToy = toyInfo != null ? toyInfo.Definition : null;
+        ContentsQuality = toyInfo != null ? toyInfo.Quality : ToyQuality.Normal;
+        if (ContentsToy != null) ContentsName = ContentsToy.toyName;
+        IsFilled = true;
+        toysBoxed++;
+        if (contentsAnchor != null) ShowAsContents(toy);
+        else Destroy(toy);
+    }
+
+    // Turns a toy into a still part of this box, standing upright inside it
+    private void ShowAsContents(GameObject toy)
+    {
+        foreach (Joint j in toy.GetComponentsInChildren<Joint>()) DestroyImmediate(j);
+        foreach (Rigidbody body in toy.GetComponentsInChildren<Rigidbody>()) DestroyImmediate(body);
+        foreach (Collider c in toy.GetComponentsInChildren<Collider>()) DestroyImmediate(c);
+        foreach (MonoBehaviour m in toy.GetComponentsInChildren<MonoBehaviour>()) Destroy(m);
+        foreach (Transform t in toy.GetComponentsInChildren<Transform>(true)) t.tag = "Untagged";
+        toy.transform.SetParent(contentsAnchor, true);
+        StartCoroutine(SettleContents(toy.transform));
+    }
+
+    // Slides the toy into its place inside
+    private IEnumerator SettleContents(Transform toy)
+    {
+        Vector3 from = toy.localPosition;
+        Quaternion fromRotation = toy.localRotation;
+        for (float time = 0f; time < 0.2f && toy != null; time += Time.deltaTime)
+        {
+            float t = time / 0.2f;
+            toy.localPosition = Vector3.Lerp(from, Vector3.zero, t);
+            toy.localRotation = Quaternion.Slerp(fromRotation, Quaternion.identity, t);
+            yield return null;
+        }
+        if (toy != null) toy.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
     }
 
     // An empty box going onto a belt is closed, so its loose flaps don't get in the way
@@ -230,7 +298,8 @@ public class Box : MonoBehaviour
         foreach (Renderer r in GetComponentsInChildren<Renderer>())
         {
             if (r.transform.IsChildOf(transform) && (stampMarker == null || !r.transform.IsChildOf(stampMarker.transform))
-                && (damageMarker == null || !r.transform.IsChildOf(damageMarker.transform)))
+                && (damageMarker == null || !r.transform.IsChildOf(damageMarker.transform))
+                && (contentsAnchor == null || !r.transform.IsChildOf(contentsAnchor)))
             {
                 // Tint on top of the material's own colour (so a basic box stays cardboard-coloured)
                 Color own = r.sharedMaterial != null && r.sharedMaterial.HasProperty("_BaseColor") ? r.sharedMaterial.GetColor("_BaseColor") : Color.white;
@@ -267,7 +336,8 @@ public class Box : MonoBehaviour
         marker.transform.SetParent(transform, false);
         Vector3 s = transform.lossyScale;
         marker.transform.localScale = new Vector3(size.x / s.x, size.y / s.y, size.z / s.z);
-        marker.transform.localPosition = new Vector3(offset.x / s.x, (TopOffset + 0.05f) / s.y, offset.z / s.z);
+        offset += markerOffset;
+        marker.transform.localPosition = new Vector3(offset.x / s.x, (TopOffset + 0.05f + markerOffset.y) / s.y, offset.z / s.z);
         return marker;
     }
 
@@ -305,25 +375,13 @@ public class Box : MonoBehaviour
 
         if (toy != null)
         {
-            ContentsName = toy.name.Replace("(Clone)", "").Trim();
-            contentsColours.Add(ObjectColour.Of(toy));
-            Toy toyInfo = toy.GetComponent<Toy>();
-            ContentsToy = toyInfo != null ? toyInfo.Definition : null;
-            ContentsQuality = toyInfo != null ? toyInfo.Quality : ToyQuality.Normal;
-            IsFilled = true;
-            toysBoxed++;
-
-            Debug.Log($"{ContentsName} is in {gameObject.name}");
-            Debug.Log("Toys boxed: " + toysBoxed);
+            SetToyPassesThroughWalls(toy, false);
+            TakeContentsFrom(toy);
 
             if (gameUI != null)
             {
                 gameUI.UpdateCropsPlaced(toysBoxed);   // rename to UpdateToysBoxed in GameUI later
             }
-
-            // Later: store the toy's condition here before destroying it,
-            // e.g. contentsCondition = toy.GetComponent<Toy>().condition;
-            Destroy(toy);
 
             yield return StartCoroutine(CloseFlaps());
         }
@@ -506,7 +564,6 @@ public class Box : MonoBehaviour
             Destroy(flapRb);
         }
 
-        Debug.Log($"{gameObject.name} is closed");
     }
 
     private Quaternion GetClosedRotation(int index)
@@ -628,6 +685,7 @@ public class Box : MonoBehaviour
 
     private void MeasureSize()
     {
+        Physics.SyncTransforms();   // collider bounds lag behind a box that was just moved after spawning
         List<Collider> solids = GetSolidColliders();
 
         if (solids.Count == 0)

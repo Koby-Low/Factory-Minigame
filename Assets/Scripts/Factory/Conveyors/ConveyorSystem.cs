@@ -9,7 +9,7 @@ public class ConveyorSystem : MonoBehaviour
 
     [Header("Belts")]
     [Tooltip("Height of the belt surface above the floor.")]
-    [SerializeField] private float beltHeight = 0.3f;
+    [SerializeField] private float beltHeight = 0.6f;
     [Tooltip("Belt width as a fraction of a cell.")]
     [Range(0.3f, 1f)] [SerializeField] private float beltWidth = 0.75f;
     [Tooltip("Belt speed before upgrades, in metres per second.")]
@@ -27,16 +27,32 @@ public class ConveyorSystem : MonoBehaviour
     [Tooltip("Weight used for an empty box.")]
     [SerializeField] private float emptyBoxWeight = 0.5f;
 
-    [Header("Look (blockout)")]
-    [SerializeField] private Material beltMaterial;
-    [SerializeField] private Material arrowMaterial;
+    [Header("Look: playing cards")]
+    [Tooltip("Card width as a fraction of a cell.")]
+    [Range(0.3f, 1f)] [SerializeField] private float cardWidth = 0.64f;
+    [Tooltip("Card length / width (the card pictures are 500 x 726).")]
+    [SerializeField] private float cardAspect = 1.452f;
+    [Tooltip("Gap between two cards, in metres.")]
+    [SerializeField] private float cardGap = 0.2f;
+    [Tooltip("Uses the card pictures atlas; Card Faces says which part of it each card is.")]
+    [SerializeField] private Material cardFaceMaterial;
+    [SerializeField] private Material cardBackMaterial;
+    [Tooltip("Where each card picture is in the atlas (0-1 UV rects).")]
+    [SerializeField] private Rect[] cardFaces = new Rect[0];
+    [Tooltip("The slits in the floor where the cards go in and out.")]
+    [SerializeField] private Material slotMaterial;
     [SerializeField] private ConveyorLever leverPrefab;
 
     public float BeltHeight => beltHeight;
     public float BeltWidth => beltWidth;
     public float BaseSpeed => baseSpeed;
-    public Material BeltMaterial => beltMaterial;
-    public Material ArrowMaterial => arrowMaterial;
+    public float CardWidth => FactoryGrid.Instance.CellSize * cardWidth;
+    public float CardLength => CardWidth * cardAspect;
+    public float CardGap => cardGap;
+    public Material CardFaceMaterial => cardFaceMaterial;
+    public Material CardBackMaterial => cardBackMaterial;
+    public Material SlotMaterial => slotMaterial;
+    public Rect RandomCardFace() => cardFaces.Length > 0 ? cardFaces[Random.Range(0, cardFaces.Length)] : new Rect(0f, 0f, 1f, 1f);
     public float DamageDistance => damageDistance;
 
     private readonly List<ConveyorTile> tiles = new List<ConveyorTile>();
@@ -223,6 +239,69 @@ public class ConveyorSystem : MonoBehaviour
             }
         }
         return specs;
+    }
+
+    // What a conveyor drag will do: the new tiles to build, and the end pieces of existing lines it joins onto.
+    //  - Start the drag on the LAST piece of a line: that piece turns towards the new belt (the line carries on).
+    //  - End the drag on the FIRST piece of a line: that piece now takes boxes from the new belt (it feeds in).
+    //  - Over the middle of a line (or anything else): nothing can be built.
+    public class LinePlan
+    {
+        public readonly List<TileSpec> NewTiles = new List<TileSpec>();
+        public ConveyorTile StartJoin;
+        public Dir StartJoinOut;
+        public ConveyorTile EndJoin;
+        public Dir EndJoinIn;
+        public string Problem = "";
+        public bool Valid => Problem == "";
+    }
+
+    public static LinePlan PlanDrag(List<TileSpec> path)
+    {
+        var plan = new LinePlan();
+        FactoryGrid grid = FactoryGrid.Instance;
+        for (int i = 0; i < path.Count; i++)
+        {
+            TileSpec spec = path[i];
+            Component occupant = grid.GetOccupant(spec.cell);
+            if (occupant == null)
+            {
+                if (!grid.IsBuildable(spec.cell)) { plan.Problem = "That's outside the factory"; return plan; }
+                plan.NewTiles.Add(spec);
+                continue;
+            }
+
+            if (occupant is ConveyorTile tile && path.Count > 1 && tile.Machine == null)
+            {
+                if (i == 0 && tile.IsLastOfLine && spec.outSide != tile.InSide)
+                {
+                    plan.StartJoin = tile;
+                    plan.StartJoinOut = spec.outSide;
+                    continue;
+                }
+                if (i == path.Count - 1 && tile.IsFirstOfLine && spec.inSide != tile.OutSide && tile != plan.StartJoin)
+                {
+                    plan.EndJoin = tile;
+                    plan.EndJoinIn = spec.inSide;
+                    continue;
+                }
+            }
+
+            plan.Problem = occupant is ConveyorTile t2
+                ? (t2.IsFirstOfLine || t2.IsLastOfLine ? "Join a belt at its end: start on its last piece, or end on its first piece" : "That's the middle of a conveyor belt")
+                : "Something is in the way";
+            return plan;
+        }
+        if (plan.NewTiles.Count == 0) plan.Problem = "Nothing new to build there";
+        return plan;
+    }
+
+    // Builds what PlanDrag worked out
+    public ConveyorLine BuildPlan(LinePlan plan)
+    {
+        if (plan.StartJoin != null) plan.StartJoin.SetSides(plan.StartJoin.InSide, plan.StartJoinOut);
+        if (plan.EndJoin != null) plan.EndJoin.SetSides(plan.EndJoinIn, plan.EndJoin.OutSide);
+        return BuildLine(plan.NewTiles);
     }
 
     // Does whatever is in `cell` send boxes out towards `towards`?

@@ -68,6 +68,8 @@ public class ConveyorLine : FactoryComponent
             Lever.Line = this;
             Lever.SetOn(true);
         }
+
+        gameObject.AddComponent<CardRibbon>();   // the playing cards
     }
 
     // Starts/stops the whole network this line is in
@@ -94,6 +96,19 @@ public class ConveyorLine : FactoryComponent
     }
 
     public override bool Owns(Component occupant) => occupant is ConveyorTile t && t.Line == this;
+
+    // The lines connected to this one (its network): they're selected and moved together
+    public List<ConveyorLine> Connected()
+    {
+        var list = new List<ConveyorLine>();
+        ConveyorLine root = NetworkRoot != null ? NetworkRoot : this;
+        foreach (ConveyorLine l in ConveyorSystem.Instance.Lines)
+            if (l != null && (l == this || l.NetworkRoot == root)) list.Add(l);
+        if (!list.Contains(this)) list.Add(this);
+        return list;
+    }
+
+    public override List<Transform> MoveParts() => Connected().ConvertAll(l => l.transform);
 
     // Moves the whole line by a number of cells (the caller checked the new cells are free)
     public void MoveBy(Vector2Int offset)

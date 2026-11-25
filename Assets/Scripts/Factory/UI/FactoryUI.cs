@@ -34,6 +34,8 @@ public class FactoryUI : MonoBehaviour
     private Button leverButton;
 
     private FactoryComponent menuTarget;
+    // The selected thing (tinted blue, its menu open). Only a selected thing can be dragged to move it.
+    public FactoryComponent MenuTarget => menuTarget;
     private Toy shownToy;
 
     private static readonly Color Panel = new Color(0.09f, 0.09f, 0.11f, 0.93f);
@@ -134,7 +136,9 @@ public class FactoryUI : MonoBehaviour
     public void ShowMenu(FactoryComponent component, Vector2 screenPosition)
     {
         if (component == null || menu == null) return;
+        HideMenu();
         menuTarget = component;
+        Highlight.Set(component.MoveParts(), Highlight.Selected);
         menu.Clear();
 
         menu.Add(MakeLabel(component.DisplayName, 14, true));
@@ -142,14 +146,16 @@ public class FactoryUI : MonoBehaviour
         if (component is Sorter) AddMenuButton("Sorter settings", () => { Select(component); HideMenu(); });
         if (component is ConveyorLine line)
             AddMenuButton(line.Running ? "Stop this line" : "Start this line", () => { line.ToggleRunning(); HideMenu(); });
+        if (component.CanMove && component is GridBuilding turnable)
+            AddMenuButton("Rotate", () => { BuildController.Instance.TryRotate(turnable); HideMenu(); });
         if (component.CanMove)
             AddMenuButton("Move", () =>
             {
                 Vector2Int cell = component is GridBuilding b ? b.Cell
                                 : component is ConveyorMachine m ? m.Tile.Cell
                                 : component is ConveyorLine l && l.Tiles.Count > 0 ? l.Tiles[0].Cell : Vector2Int.zero;
-                BuildController.Instance.BeginMove(component, cell, false);
                 HideMenu();
+                BuildController.Instance.BeginMove(component, cell, false);
             });
         if (component.CanRemove)
         {
@@ -172,6 +178,7 @@ public class FactoryUI : MonoBehaviour
     public void HideMenu()
     {
         if (menu != null) menu.style.display = DisplayStyle.None;
+        if (menuTarget != null) Highlight.Set(menuTarget.MoveParts(), null);
         menuTarget = null;
     }
 

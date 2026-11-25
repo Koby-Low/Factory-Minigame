@@ -1,8 +1,9 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Drops toys every so often into the bin in front of it (the cell it faces).
-// Put an automatic boxer in the bin's place and the toys go straight into boxes instead.
+// The teapot: every so often a toy (a top hat) slides out of its spout, small, grows once it's out and falls into
+// the bin in front of it (the cell it faces). Put an automatic boxer on the bin and each toy goes into the boxer's
+// teacup instead. A second teapot is an endgame item in the store.
 public class FactoryChute : GridBuilding
 {
     [Header("Toys")]
@@ -17,12 +18,15 @@ public class FactoryChute : GridBuilding
     [SerializeField] private ChuteBin binPrefab;
     [Tooltip("The chute waits while this many toys are lying in the bin.")]
     [SerializeField] private int binCapacity = 6;
-    [Tooltip("Height above the bin where toys appear.")]
+    [Tooltip("Height above the bin where toys appear (only used without a spout).")]
     [SerializeField] private float dropHeight = 4f;
+    [Tooltip("The tip of the spout, pointing the way toys come out.")]
+    [SerializeField] private Transform spout;
 
     public Vector2Int OutputCell => Cell + Facing.Offset();
     public ChuteBin Bin { get; private set; }
     public AutoBoxer Boxer { get; set; }
+    public Transform Spout => spout;
     public override bool CanRemove => PaidPrice > 0f;   // the starting chute stays
 
     private float timer;
@@ -40,7 +44,7 @@ public class FactoryChute : GridBuilding
     {
         get
         {
-            string where = Boxer != null ? "Toys go straight into the automatic boxer" : $"Bin: {(Bin != null ? Bin.CountToys() : 0)}/{binCapacity} toys";
+            string where = Boxer != null ? "Toys go straight into the automatic boxer's teacup" : $"Bin: {(Bin != null ? Bin.CountToys() : 0)}/{binCapacity} toys";
             return $"{where}\nNext toy in {Mathf.Max(0f, Interval - timer):0.0} s";
         }
     }
@@ -60,6 +64,14 @@ public class FactoryChute : GridBuilding
     }
 
     public override bool Owns(Component occupant) => occupant == this || (occupant != null && (occupant == Bin || occupant == Boxer));
+
+    // The automatic boxer on its bin moves along
+    public override List<Transform> MoveParts()
+    {
+        var parts = base.MoveParts();
+        if (Boxer != null) parts.Add(Boxer.transform);
+        return parts;
+    }
 
     // The bin (or automatic boxer) moves along with the chute
     public override void MoveTo(Vector2Int cell, Dir facing)
@@ -100,8 +112,8 @@ public class FactoryChute : GridBuilding
 
         if (Boxer != null)
         {
-            if (!Boxer.CanTake) return;   // boxer is full: wait
-            Boxer.Take(toy, quality);
+            if (!Boxer.CanTake) return;   // its teacup isn't ready: wait
+            Boxer.Take(this, toy, quality);
         }
         else
         {
@@ -111,11 +123,28 @@ public class FactoryChute : GridBuilding
         timer = 0f;
     }
 
+    void Start()
+    {
+        if (spout != null) MagicFx.Shimmer(spout, Vector3.zero, 1.5f, 0.15f);   // a little magic steam
+    }
+
+    // A toy comes out of the spout and falls into the bin
     public GameObject SpawnToy(ToyDefinition toy, ToyQuality quality)
     {
+        Vector3 bin = FactoryGrid.Instance.CellCenter(OutputCell);
+        if (spout == null)
+            return CreateToy(toy, quality, bin + Vector3.up * dropHeight + Random.insideUnitSphere * 0.2f, Random.rotation);
+
+        GameObject go = CreateToy(toy, quality, spout.position, spout.rotation);
+        if (go != null) SpoutLaunch.ToLanding(go, spout, bin + Vector3.up * 0.3f + Random.insideUnitSphere * 0.12f);
+        return go;
+    }
+
+    // Makes a toy of that type and quality (it isn't launched anywhere yet)
+    public GameObject CreateToy(ToyDefinition toy, ToyQuality quality, Vector3 position, Quaternion rotation)
+    {
         if (toy == null || toy.prefab == null) return null;
-        Vector3 position = FactoryGrid.Instance.CellCenter(OutputCell) + Vector3.up * dropHeight + Random.insideUnitSphere * 0.2f;
-        GameObject go = Instantiate(toy.prefab, position, Random.rotation);
+        GameObject go = Instantiate(toy.prefab, position, rotation);
         Toy t = go.GetComponent<Toy>();
         if (t == null) t = go.AddComponent<Toy>();
         if (t.Definition == null) t.Definition = toy;

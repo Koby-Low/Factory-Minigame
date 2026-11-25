@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 880b67a26aeed48e4b03081f4d93a63d, type: 3}
+  m_Name: Top Hat
+  m_EditorClassIdentifier: Assembly-CSharp::ToyDefinition
+  toyName: Top Hat
+  prefab: {fileID: 7825203223565825784, guid: 6d7de858480404477b3417637800b400, type: 3}
+  value: 10
+  weight: 1
+  spawnWeight: 1
+  parts:
+  - name: Hat
+    bones: Hat,Hat Cap
+    canGoMissing: 0
+    screenRect:
+      serializedVersion: 2
+      x: 0.22
+      y: 0.08
+      width: 0.56
+      height: 0.55
+  - name: Band
+    bones: Band
+    canGoMissing: 1
+    screenRect:
+      serializedVersion: 2
+      x: 0.12
+      y: 0.68
+      width: 0.76
+      height: 0.16
+  reducedTint: {r: 1.5, g: 1.15, b: 0.75, a: 1}
+  goldenMaterial: {fileID: 2100000, guid: 3a9161279431140d0b55edfd11408582, type: 2}
