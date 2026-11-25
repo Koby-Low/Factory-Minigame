@@ -2,6 +2,9 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+// What a scanner stamped on a box
+public enum BoxStamp { None, Good, Golden, Reduced, Damaged }
+
 // Put this on the box's root object (tagged "Box"), together with:
 // - a Rigidbody
 // - the solid Box Colliders for the bottom and walls
@@ -73,6 +76,26 @@ public class Box : MonoBehaviour
     public IReadOnlyList<Color> ContentsColours => contentsColours;
     private readonly List<Color> contentsColours = new List<Color>();
 
+    // ---------- Factory ----------
+
+    // The toy inside (null = empty)
+    public ToyDefinition ContentsToy { get; private set; }
+    public ToyQuality ContentsQuality { get; private set; }
+    // Damaged on the conveyor by bumping into other boxes. The toy inside stays as it is.
+    public bool IsDamaged { get; private set; }
+    // Put on by a scanner: what quality the toy inside is
+    public BoxStamp Stamp { get; private set; }
+    // Box quality (0 = basic). Better boxes get damaged less on the conveyor.
+    public int Tier { get; private set; }
+    public float DamageResistance { get; private set; } = 1f;   // multiplies the damage chance
+    public bool IsCatching => isCatching;
+    // Distance from the pivot to the top of the walls
+    public float TopOffset { get; private set; }
+
+    private Color tierColour = Color.white;
+    private GameObject stampMarker;
+    private GameObject damageMarker;
+
     // Used by the desk placement (measured once, with the box standing upright)
     public float BottomOffset { get; private set; }     // distance from the pivot to the bottom of the box
     public Vector2 HalfExtentsXZ { get; private set; }  // half width (x) and half depth (z) of the box
@@ -87,6 +110,7 @@ public class Box : MonoBehaviour
     void Awake()
     {
         rb = GetComponent<Rigidbody>();
+        FactoryLayers.SetItemLayer(gameObject);   // the player walks through boxes
 
         if (gameUI == null)
         {
@@ -132,7 +156,7 @@ public class Box : MonoBehaviour
     // Stay (instead of Enter) also catches a toy that was released while already inside the zone
     void OnTriggerStay(Collider other)
     {
-        if (IsFilled || isCatching)
+        if (IsFilled || isCatching || FlapsClosed)
             return;
 
         GameObject toy = FindToyRoot(other.transform);
@@ -141,10 +165,118 @@ public class Box : MonoBehaviour
             return;
 
         // Don't grab a toy out of the player's hands
-        if (toy == GrabAndThrow.HeldObject)
+        if (toy == GrabAndThrow.HeldObject || toy == PlayerHands.HeldObject)
             return;
 
         StartCoroutine(CatchToy(toy));
+    }
+
+    // The player puts a toy in this box (it's dropped in and the flaps close)
+    public bool TryPutToyIn(GameObject toy)
+    {
+        if (IsFilled || isCatching || FlapsClosed || toy == null)
+            return false;
+
+        StartCoroutine(CatchToy(toy));
+        return true;
+    }
+
+    // The automatic boxer: the toy goes straight in, no physical toy needed
+    public void FillInstantly(ToyDefinition toy, ToyQuality quality)
+    {
+        if (IsFilled) return;
+        ContentsToy = toy;
+        ContentsQuality = quality;
+        ContentsName = toy != null ? toy.toyName : "";
+        if (toy != null && toy.prefab != null) contentsColours.Add(ObjectColour.Of(toy.prefab));
+        IsFilled = true;
+        toysBoxed++;
+        StartCoroutine(CloseFlaps());
+    }
+
+    // An empty box going onto a belt is closed, so its loose flaps don't get in the way
+    public void CloseEmpty()
+    {
+        if (IsFilled || isCatching || FlapsClosed) return;
+        StartCoroutine(CloseFlaps());
+    }
+
+    public void MarkDamaged()
+    {
+        if (IsDamaged) return;
+        IsDamaged = true;
+        RefreshLook();
+    }
+
+    public void SetStamp(BoxStamp stamp)
+    {
+        Stamp = stamp;
+        RefreshLook();
+    }
+
+    public void SetTier(int tier, Color colour, float damageResistance)
+    {
+        Tier = tier;
+        tierColour = colour;
+        DamageResistance = damageResistance;
+        RefreshLook();
+    }
+
+    // Blockout looks: tier = box colour, damaged = darker + red marker, stamp = coloured tag on top
+    private void RefreshLook()
+    {
+        Color colour = IsDamaged ? tierColour * new Color(0.55f, 0.42f, 0.38f, 1f) : tierColour;
+        var block = new MaterialPropertyBlock();
+        foreach (Renderer r in GetComponentsInChildren<Renderer>())
+        {
+            if (r.transform.IsChildOf(transform) && (stampMarker == null || !r.transform.IsChildOf(stampMarker.transform))
+                && (damageMarker == null || !r.transform.IsChildOf(damageMarker.transform)))
+            {
+                // Tint on top of the material's own colour (so a basic box stays cardboard-coloured)
+                Color own = r.sharedMaterial != null && r.sharedMaterial.HasProperty("_BaseColor") ? r.sharedMaterial.GetColor("_BaseColor") : Color.white;
+                r.GetPropertyBlock(block);
+                block.SetColor("_BaseColor", own * colour);
+                r.SetPropertyBlock(block);
+            }
+        }
+
+        if (Stamp != BoxStamp.None)
+        {
+            if (stampMarker == null) stampMarker = MakeMarker("Stamp", new Vector3(0.45f, 0.04f, 0.45f), new Vector3(0f, 0f, 0f));
+            Color stampColour = Stamp == BoxStamp.Good ? new Color(0.2f, 0.85f, 0.3f)
+                              : Stamp == BoxStamp.Golden ? new Color(1f, 0.8f, 0.1f)
+                              : Stamp == BoxStamp.Reduced ? new Color(1f, 0.65f, 0.1f)
+                              : new Color(0.9f, 0.1f, 0.1f);
+            SetMarkerColour(stampMarker, stampColour);
+        }
+
+        if (IsDamaged && damageMarker == null)
+        {
+            damageMarker = MakeMarker("Damage", new Vector3(0.2f, 0.12f, 0.6f), new Vector3(0.4f, 0f, 0f));
+            damageMarker.transform.localRotation = Quaternion.Euler(0f, 35f, 0f);
+            SetMarkerColour(damageMarker, new Color(0.8f, 0f, 0f));
+        }
+    }
+
+    private GameObject MakeMarker(string name, Vector3 size, Vector3 offset)
+    {
+        GameObject marker = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        marker.name = name;
+        Destroy(marker.GetComponent<Collider>());
+        // Child of the (scaled) box root, so its size is divided by the box's scale
+        marker.transform.SetParent(transform, false);
+        Vector3 s = transform.lossyScale;
+        marker.transform.localScale = new Vector3(size.x / s.x, size.y / s.y, size.z / s.z);
+        marker.transform.localPosition = new Vector3(offset.x / s.x, (TopOffset + 0.05f) / s.y, offset.z / s.z);
+        return marker;
+    }
+
+    private static void SetMarkerColour(GameObject marker, Color colour)
+    {
+        var r = marker.GetComponent<Renderer>();
+        var block = new MaterialPropertyBlock();
+        block.SetColor("_BaseColor", colour);
+        r.SetPropertyBlock(block);
     }
 
     private IEnumerator CatchToy(GameObject toy)
@@ -175,6 +307,9 @@ public class Box : MonoBehaviour
         {
             ContentsName = toy.name.Replace("(Clone)", "").Trim();
             contentsColours.Add(ObjectColour.Of(toy));
+            Toy toyInfo = toy.GetComponent<Toy>();
+            ContentsToy = toyInfo != null ? toyInfo.Definition : null;
+            ContentsQuality = toyInfo != null ? toyInfo.Quality : ToyQuality.Normal;
             IsFilled = true;
             toysBoxed++;
 
@@ -507,6 +642,7 @@ public class Box : MonoBehaviour
             bounds.Encapsulate(solids[i].bounds);
 
         BottomOffset = transform.position.y - bounds.min.y;
+        TopOffset = bounds.max.y - transform.position.y;
         HalfExtentsXZ = new Vector2(bounds.extents.x, bounds.extents.z);
     }
 
