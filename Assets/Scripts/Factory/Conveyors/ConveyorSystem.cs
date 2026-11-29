@@ -9,7 +9,7 @@ public class ConveyorSystem : MonoBehaviour
 
     [Header("Belts")]
     [Tooltip("Height of the belt surface above the floor.")]
-    [SerializeField] private float beltHeight = 0.6f;
+    [SerializeField] private float beltHeight = 1f;
     [Tooltip("Belt width as a fraction of a cell.")]
     [Range(0.3f, 1f)] [SerializeField] private float beltWidth = 0.75f;
     [Tooltip("Belt speed before upgrades, in metres per second.")]
@@ -28,6 +28,10 @@ public class ConveyorSystem : MonoBehaviour
     [SerializeField] private float emptyBoxWeight = 0.5f;
 
     [Header("Look: playing cards")]
+    [Tooltip("How far the floating cards (and what rides on them) bob up and down, in metres.")]
+    [SerializeField] private float wobbleHeight = 0.06f;
+    [Tooltip("How fast they bob.")]
+    [SerializeField] private float wobbleSpeed = 1.6f;
     [Tooltip("Card width as a fraction of a cell.")]
     [Range(0.3f, 1f)] [SerializeField] private float cardWidth = 0.64f;
     [Tooltip("Card length / width (the card pictures are 500 x 726).")]
@@ -41,6 +45,10 @@ public class ConveyorSystem : MonoBehaviour
     [SerializeField] private Rect[] cardFaces = new Rect[0];
     [Tooltip("The slits in the floor where the cards go in and out.")]
     [SerializeField] private Material slotMaterial;
+    [Tooltip("Painted grass under the cards (fades out at the sides, repeats along the line).")]
+    [SerializeField] private Material grassStripMaterial;
+    [Tooltip("Width of the grass under the cards, in metres.")]
+    [SerializeField] private float grassStripWidth = 2.4f;
     [SerializeField] private ConveyorLever leverPrefab;
 
     public float BeltHeight => beltHeight;
@@ -49,9 +57,21 @@ public class ConveyorSystem : MonoBehaviour
     public float CardWidth => FactoryGrid.Instance.CellSize * cardWidth;
     public float CardLength => CardWidth * cardAspect;
     public float CardGap => cardGap;
+
+    // How far above its resting height a floating card is at this spot right now. A slow wave over the floor, so
+    // neighbouring cards bob together and a teacup bobs with the card under it.
+    public float Wobble(Vector3 world)
+    {
+        float t = Time.time * wobbleSpeed;
+        float wave = 0.7f * Mathf.Sin(t + world.x * 0.8f + world.z * 0.55f)
+                   + 0.3f * Mathf.Sin(t * 1.7f - world.x * 0.45f + world.z * 1.1f);
+        return wobbleHeight * wave;
+    }
     public Material CardFaceMaterial => cardFaceMaterial;
     public Material CardBackMaterial => cardBackMaterial;
     public Material SlotMaterial => slotMaterial;
+    public Material GrassStripMaterial => grassStripMaterial;
+    public float GrassStripWidth => grassStripWidth;
     public Rect RandomCardFace() => cardFaces.Length > 0 ? cardFaces[Random.Range(0, cardFaces.Length)] : new Rect(0f, 0f, 1f, 1f);
     public float DamageDistance => damageDistance;
 

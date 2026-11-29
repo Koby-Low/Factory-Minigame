@@ -1,9 +1,10 @@
 # Toy Factory - blockout
 
 The factory builder, now starting to get its Alice in Wonderland look: conveyors are playing cards that bend out of
-and back into the floor, the teapot pours top hats out of its spout, and teacups are the boxes (the hat stays visible
+the floor and float at 1 m, bobbing gently, then dip back in; the teapot lifts and tips to pour top hats out of its spout, and teacups are the boxes (the hat stays visible
 inside). The floor is a chessboard (one square per grid cell), the walls are moss, and every building stands on a
-ragged little patch of grass. The other machines are still grey boxes.
+patch of grass that looks painted on (solid in the middle, fading out at the edge). A strip of the same painted grass
+runs under every card conveyor. The other machines are still grey boxes.
 Scene: `Assets/Scenes/FactoryBlockout.unity` (first in Build Settings).
 Rebuild prefabs + scene: **Tools > Toy Factory > Build Blockout (Prefabs + Scene)** (overwrites `Assets/Factory` and the scene).
 
@@ -16,7 +17,8 @@ Rebuild prefabs + scene: **Tools > Toy Factory > Build Blockout (Prefabs + Scene
   - holding a hat: click an empty teacup to put it in (a "toy check" screen shows its parts while you carry it)
   - holding a teacup: click the cards of a conveyor to put it on there (shipping an empty cup costs 20 satisfaction)
   - holding anything: click the shredder to shred it, or the floor to put it down
-- **Click a machine or belt** to select it: it turns blue and a small menu opens (Upgrades / Rotate / Move / Sell).
+- **Click a machine or belt** to select it: it turns blue and a small menu opens (Upgrades / Turn left / Turn right /
+  Move / Sell). The turn buttons keep the menu open, so you can keep turning; click anywhere else to close it.
   Once it's selected, **press and drag** it to move it. Connected belts are selected and moved together.
 - **Right click**: put down what you're holding.
 - Building: pick an item in the **Store** tab (only what you can afford), then click (conveyor: click and drag) in the
@@ -34,6 +36,7 @@ Rebuild prefabs + scene: **Tools > Toy Factory > Build Blockout (Prefabs + Scene
 | Upgrades (shared by every component of the same type) | `FactoryComponent` / `UpgradeGroups` |
 | Conveyor tiles, lines, levers (one per connected network), moving boxes, damage check every 10 s | `ConveyorTile`, `ConveyorLine`, `ConveyorLever`, `ConveyorSystem` |
 | Grass patch under a building (random shape, turn and size) | `GrassPatch` (shapes: `Textures/Grass Patch 1-3.png`, made by the builder from the grass texture) |
+| Grass strip under a conveyor line | `CardRibbon` (texture: `Textures/Grass Strip.png`) |
 | The playing cards that draw each conveyor line | `CardRibbon` (card pictures: `Textures/Playing Cards`, packed into `Textures/Card Atlas.png` by the builder) |
 | Splitter, merger, scanner, sorter (on a straight belt) | `Splitter`, `Merger`, `Scanner`, `Sorter` |
 | Teapot + bin, automatic boxer (teacup on a saucer), shipping point, shredder, teacup pile | `FactoryChute`, `ChuteBin`, `AutoBoxer`, `ShippingPoint`, `ShredderMachine`, `BoxPile` |
@@ -56,10 +59,29 @@ Most numbers (prices, chances, speeds, satisfaction amounts) are in the Inspecto
 
 ## Wonderland models
 
-The FBX models (teapot, teacup, top hat, playing card) are in `Models/Wonderland`. The builder places them with its
-`Model()` helper (turned, scaled to a size, stood on the floor), so a re-exported model with the same name is picked up
-by running the builder again. The grass and moss textures (Grass001, Moss004) are in `Textures/Grass` and
-`Textures/Moss`.
+The FBX models (teapot, teacup, top hat, playing card, splitter, merger, mirror) are in `Models/Wonderland`. The builder
+places them with its `Model()` helper (turned, scaled to a size, stood on the floor), so a re-exported model with the
+same name is picked up by running the builder again.
+
+- **Splitter and merger** share a little house with a door on every side (`MachineHouse`). The house floats on the
+  cards (2.7 m wide, so the doorways are as wide as the cards; it starts just under them and bobs with them), so cups
+  ride through it. A door opens when a cup comes in through it or is sent out of it, or a cup on the belt just outside
+  is near, and closes when no cup is near. The doors show the card back; the exported door UVs were squashed, so the
+  builder saves copies with flat UVs in `Models/Wonderland/Generated`. Each door turns on its hinge (the mesh's pivot).
+  - The **splitter** is the Cheshire Cat in pink and purple stripes (`Textures/Cheshire Cat.png`, painted by the
+    builder onto the model's own UVs from each spot's position).
+  - The **merger** is a wooden clock (`Textures/Clock.png`, painted the same way: wood grain, and an ivory face with a
+    gold rim and hour marks on the round flat patch facing +Z). The face looks out of the front, where the cups leave.
+    Its real hands start at six o'clock (tea time) and the minute hand ticks on one minute for every cup.
+- **Scanner**: a hypnotising purple spiral (a low domed disc, `Hypno Spiral`) floating just above the cards and always
+  turning. Each cup hops onto it, spins round once while it's stamped, and hops down onto the cards on the far side
+  (driven by how far along the tile the cup is, so queues and stopped belts still work). A cup whose toy is stamped
+  reduced or damaged gets a flat turning spiral under it (`Spiral Mark`: orange for reduced, red for damaged).
+- **Shipping point**: the looking-glass, a gold mirror 3 m tall. It turns to face the next cup coming in, and each cup
+  glides into the glass, shrinks and is gone with a sparkle (the glass lights up). The exported glass faced backwards
+  without UVs; the builder saves a turned-round copy with flat UVs and gives it the misty `Looking Glass` texture.
+
+The grass and moss textures (Grass001, Moss004) are in `Textures/Grass` and `Textures/Moss`.
 
 ## Unlocks (hidden from the player)
 

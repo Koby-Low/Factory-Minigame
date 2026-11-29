@@ -1,9 +1,10 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// The look of a conveyor line: playing cards that bend up out of a slot in the floor at the start of the line, go
+// The look of a conveyor line: a strip of painted grass on the floor, and playing cards that bend up out of a slot in the floor at the start of the line, go
 // flat and carry the boxes along (through bends too), then bend back down into a slot at the end. They move at the
-// line's speed, stop when it stops, and keep a small gap between them.
+// line's speed, stop when it stops, keep a small gap between them and bob gently up and down (ConveyorSystem.Wobble,
+// which the boxes riding on them follow too).
 //
 // The path of a card, by distance s along it: straight up from under the floor to the start slot (s < 0), a quarter
 // circle up to belt height, flat along the line, a quarter circle down into the end slot, then straight down. Under
@@ -37,7 +38,8 @@ public class CardRibbon : MonoBehaviour
     private float travelled;
 
     private readonly List<Card> cards = new List<Card>();
-    private readonly List<GameObject> extras = new List<GameObject>();   // slots and their sparkles
+    private readonly List<GameObject> extras = new List<GameObject>();   // slots, their sparkles, the grass strip
+    private Mesh grassMesh;
 
     void Awake() => line = GetComponent<ConveyorLine>();
 
@@ -69,6 +71,7 @@ public class CardRibbon : MonoBehaviour
                 h = h * 31 + t.Cell.y * 19349663;
                 h = h * 31 + (int)t.InSide * 7 + (int)t.OutSide * 131;
             }
+            h = h * 31 + (StartConnected() ? 1 : 0) + (EndConnected() ? 2 : 0);
             return h;
         }
     }
@@ -96,6 +99,75 @@ public class CardRibbon : MonoBehaviour
         extras.Clear();
         MakeSlot(0f);
         MakeSlot(flatLength);
+        MakeGrass();
+    }
+
+    // Is there a belt right before the start / after the end (then the grass runs on into it instead of tapering)?
+    private bool StartConnected()
+    {
+        ConveyorTile first = line.Tiles[0];
+        return first != null && FactoryGrid.Instance.GetOccupant(first.Cell + first.InSide.Offset()) is ConveyorTile;
+    }
+
+    private bool EndConnected()
+    {
+        ConveyorTile last = line.Tiles[line.Tiles.Count - 1];
+        return last != null && FactoryGrid.Instance.GetOccupant(last.Cell + last.OutSide.Offset()) is ConveyorTile;
+    }
+
+    // A strip of painted grass along the line on the floor. Free ends taper off; ends that meet another belt don't,
+    // so the grass of connected lines runs on.
+    private void MakeGrass()
+    {
+        ConveyorSystem sys = ConveyorSystem.Instance;
+        if (sys.GrassStripMaterial == null) return;
+        const int every = 4;   // a row every 4 samples (0.2 m)
+        const float taper = 1.2f, repeat = 5f;
+        bool startOpen = !StartConnected(), endOpen = !EndConnected();
+        float halfWidth = Mathf.Min(sys.GrassStripWidth * 0.5f, FactoryGrid.Instance.CellSize * 0.5f - 0.03f);
+
+        var verts = new List<Vector3>();
+        var uvs = new List<Vector2>();
+        var tris = new List<int>();
+        for (int i = 0; ; i += every)
+        {
+            int k = Mathf.Min(i, centre.Count - 1);
+            float x = k * Step;
+            float w = halfWidth;
+            if (startOpen) w *= Mathf.Lerp(0.35f, 1f, Mathf.SmoothStep(0f, 1f, x / taper));
+            if (endOpen) w *= Mathf.Lerp(0.35f, 1f, Mathf.SmoothStep(0f, 1f, (flatLength - x) / taper));
+            Vector3 side = Vector3.Cross(Vector3.up, forward[k]).normalized;
+            Vector3 p = centre[k] + Vector3.up * 0.006f;
+            // (a tapered end squeezes the texture, so its faded sides come in and round the end off)
+            verts.Add(p - side * w);
+            verts.Add(p + side * w);
+            uvs.Add(new Vector2(0f, x / repeat));
+            uvs.Add(new Vector2(1f, x / repeat));
+            int row = verts.Count / 2 - 1;
+            if (row > 0)
+            {
+                int a = (row - 1) * 2;
+                tris.AddRange(new[] { a, a + 2, a + 1, a + 1, a + 2, a + 3 });
+            }
+            if (k == centre.Count - 1) break;
+        }
+
+        if (grassMesh == null) grassMesh = new Mesh { name = "Grass Strip" };
+        grassMesh.Clear();
+        grassMesh.SetVertices(verts);
+        grassMesh.SetUVs(0, uvs);
+        grassMesh.SetTriangles(tris, 0);
+        grassMesh.RecalculateNormals();
+        grassMesh.RecalculateBounds();
+
+        var go = new GameObject("Grass Strip");
+        go.transform.SetParent(transform, false);
+        go.AddComponent<MeshFilter>().sharedMesh = grassMesh;
+        var r = go.AddComponent<MeshRenderer>();
+        r.sharedMaterial = sys.GrassStripMaterial;
+        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        go.AddComponent<NoHighlight>();
+        extras.Add(go);
     }
 
     // The middle of the line at floor height: straight through straight tiles, a quarter circle through bends
@@ -211,7 +283,7 @@ public class CardRibbon : MonoBehaviour
         slot.name = "Card Slot";
         Destroy(slot.GetComponent<Collider>());
         slot.transform.SetParent(transform, false);
-        slot.transform.localPosition = p + Vector3.up * 0.005f;
+        slot.transform.localPosition = p + Vector3.up * 0.015f;   // above the grass
         slot.transform.localRotation = Quaternion.LookRotation(f, Vector3.up);
         slot.transform.localScale = new Vector3(cardWidth + 0.15f, 0.01f, 0.12f);
         Material dark = ConveyorSystem.Instance.SlotMaterial;
@@ -269,6 +341,9 @@ public class CardRibbon : MonoBehaviour
         for (int i = 0; i < row; i++)
         {
             Vector3 p = PathPoint(s + cardLength * i / Segments, out Vector3 tangent, out Vector3 side);
+            // Float: bob up and down (full once it's up at belt height, none at the slot in the floor)
+            float risen = Mathf.Clamp01((p.y - centre[0].y) / radius);
+            p.y += ConveyorSystem.Instance.Wobble(transform.TransformPoint(p)) * risen;
             Vector3 n = Vector3.Cross(tangent, side).normalized;
             Vector3 left = p - side * halfWidth, right = p + side * halfWidth;
             card.vertices[i * 2] = left;
@@ -288,5 +363,6 @@ public class CardRibbon : MonoBehaviour
     void OnDestroy()
     {
         foreach (Card c in cards) if (c.mesh != null) Destroy(c.mesh);
+        if (grassMesh != null) Destroy(grassMesh);
     }
 }

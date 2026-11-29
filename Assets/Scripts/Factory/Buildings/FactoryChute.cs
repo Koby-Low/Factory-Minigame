@@ -20,8 +20,14 @@ public class FactoryChute : GridBuilding
     [SerializeField] private int binCapacity = 6;
     [Tooltip("Height above the bin where toys appear (only used without a spout).")]
     [SerializeField] private float dropHeight = 4f;
-    [Tooltip("The tip of the spout, pointing the way toys come out.")]
+    [Tooltip("The tip of the spout, pointing the way toys come out (a child of the teapot model, so it follows the pour).")]
     [SerializeField] private Transform spout;
+
+    [Header("Pouring")]
+    [Tooltip("The teapot model: lifts up and tips forward each time a toy comes out.")]
+    [SerializeField] private Transform pourModel;
+    [SerializeField] private float pourLift = 0.5f;
+    [SerializeField] private float pourTilt = 24f;
 
     public Vector2Int OutputCell => Cell + Facing.Offset();
     public ChuteBin Bin { get; private set; }
@@ -30,6 +36,9 @@ public class FactoryChute : GridBuilding
     public override bool CanRemove => PaidPrice > 0f;   // the starting chute stays
 
     private float timer;
+    private Vector3 modelRestPosition;
+    private Quaternion modelRestRotation;
+    private Coroutine pouring;
 
     private float Interval => baseInterval * Mathf.Pow(0.85f, UpgradeLevel(0));
 
@@ -123,6 +132,55 @@ public class FactoryChute : GridBuilding
         timer = 0f;
     }
 
+    void Awake()
+    {
+        if (pourModel != null)
+        {
+            modelRestPosition = pourModel.localPosition;
+            modelRestRotation = pourModel.localRotation;
+        }
+    }
+
+    // The teapot lifts, tips forward while the toy comes out of the spout, and settles back down
+    public void PlayPour()
+    {
+        if (pourModel == null) return;
+        if (pouring != null) StopCoroutine(pouring);
+        pouring = StartCoroutine(Pour());
+    }
+
+    private System.Collections.IEnumerator Pour()
+    {
+        const float rise = 0.3f, hold = 0.55f, settle = 0.45f;
+        Vector3 fromPosition = pourModel.localPosition;
+        Quaternion fromRotation = pourModel.localRotation;
+        Vector3 upPosition = modelRestPosition + Vector3.up * pourLift;
+        Quaternion tipped = modelRestRotation * Quaternion.Euler(pourTilt, 0f, 0f);   // top forward, spout down
+
+        for (float time = 0f; time < rise; time += Time.deltaTime)
+        {
+            float e = 1f - Mathf.Pow(1f - time / rise, 3f);   // quick start, soft stop
+            pourModel.SetLocalPositionAndRotation(Vector3.Lerp(fromPosition, upPosition, e), Quaternion.Slerp(fromRotation, tipped, e));
+            yield return null;
+        }
+        for (float time = 0f; time < hold; time += Time.deltaTime)
+        {
+            // A little extra tip while it pours
+            float extra = Mathf.Sin(time / hold * Mathf.PI) * 0.25f;
+            pourModel.SetLocalPositionAndRotation(upPosition, modelRestRotation * Quaternion.Euler(pourTilt * (1f + extra), 0f, 0f));
+            yield return null;
+        }
+        for (float time = 0f; time < settle; time += Time.deltaTime)
+        {
+            float t = time / settle;
+            float e = t * t * (3f - 2f * t);
+            pourModel.SetLocalPositionAndRotation(Vector3.Lerp(upPosition, modelRestPosition, e), Quaternion.Slerp(tipped, modelRestRotation, e));
+            yield return null;
+        }
+        pourModel.SetLocalPositionAndRotation(modelRestPosition, modelRestRotation);
+        pouring = null;
+    }
+
     void Start()
     {
         if (spout != null) MagicFx.Shimmer(spout, Vector3.zero, 1.5f, 0.15f);   // a little magic steam
@@ -136,7 +194,11 @@ public class FactoryChute : GridBuilding
             return CreateToy(toy, quality, bin + Vector3.up * dropHeight + Random.insideUnitSphere * 0.2f, Random.rotation);
 
         GameObject go = CreateToy(toy, quality, spout.position, spout.rotation);
-        if (go != null) SpoutLaunch.ToLanding(go, spout, bin + Vector3.up * 0.3f + Random.insideUnitSphere * 0.12f);
+        if (go != null)
+        {
+            PlayPour();
+            SpoutLaunch.ToLanding(go, spout, bin + Vector3.up * 0.3f + Random.insideUnitSphere * 0.12f);
+        }
         return go;
     }
 

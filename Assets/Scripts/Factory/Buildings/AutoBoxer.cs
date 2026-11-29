@@ -86,6 +86,7 @@ public class AutoBoxer : GridBuilding
         if (spout == null) { target.PutInDirectly(hat); return; }
 
         hatOnTheWay = true;
+        chute.PlayPour();
         SpoutLaunch.IntoTarget(hat, spout, () => target != null ? target.ContentsPoint : hat.transform.position, arrived =>
         {
             hatOnTheWay = false;

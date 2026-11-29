@@ -198,7 +198,7 @@ public static class Highlight
             if (part == null) continue;
             foreach (Renderer r in part.GetComponentsInChildren<Renderer>())
             {
-                if (r is ParticleSystemRenderer || r.GetComponent<TextMesh>() != null || r.GetComponent<GrassPatch>() != null) continue;
+                if (r is ParticleSystemRenderer || r.GetComponent<TextMesh>() != null || r.GetComponent<GrassPatch>() != null || r.GetComponent<NoHighlight>() != null) continue;
                 if (r.GetComponentInParent<Box>() != null) continue;   // boxes keep their own tint
                 if (colour.HasValue)
                 {

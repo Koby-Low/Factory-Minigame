@@ -31,7 +31,7 @@ Transform:
   m_LocalScale: {x: 100, y: 100, z: 100}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 5248273068014579951}
+  m_Father: {fileID: 6357804134640062828}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &8259544458567139236
 MeshFilter:
@@ -120,6 +120,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1154880799668321771}
+  - {fileID: 2420279381951044618}
   m_Father: {fileID: 3437181703349838813}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &992065093493229787
@@ -151,7 +152,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0.7071068, y: 0, z: 0, w: 0.7071068}
   m_LocalPosition: {x: 0, y: 0.012, z: 1.25}
-  m_LocalScale: {x: 6.5, y: 6.5, z: 1}
+  m_LocalScale: {x: 8, y: 8, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 3437181703349838813}
@@ -230,6 +231,40 @@ MonoBehaviour:
   - {fileID: 2100000, guid: 9f05d19280e4544e2aa39cd2c27468c4, type: 2}
   - {fileID: 2100000, guid: d3bc014c772fe43cfaddb262b9aaad78, type: 2}
   sizeRange: {x: 0.9, y: 1.15}
+--- !u!1 &3060923290134386088
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6357804134640062828}
+  m_Layer: 0
+  m_Name: TeaPot
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6357804134640062828
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3060923290134386088}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 5834627482640409079}
+  - {fileID: 345687945002987808}
+  - {fileID: 3672330977397687062}
+  m_Father: {fileID: 1154880799668321771}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &3941468954230102598
 GameObject:
   m_ObjectHideFlags: 0
@@ -262,7 +297,6 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 8228493410964064737}
-  - {fileID: 2420279381951044618}
   - {fileID: 8810141044002348112}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -289,6 +323,9 @@ MonoBehaviour:
   binCapacity: 6
   dropHeight: 4
   spout: {fileID: 2420279381951044618}
+  pourModel: {fileID: 8228493410964064737}
+  pourLift: 0.5
+  pourTilt: 24
 --- !u!65 &3370607932457499968
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -310,40 +347,6 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2, y: 2.8, z: 2}
   m_Center: {x: 0, y: 1.4, z: 0}
---- !u!1 &5680409135599043926
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 5248273068014579951}
-  m_Layer: 0
-  m_Name: TeaPot
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &5248273068014579951
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5680409135599043926}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 5834627482640409079}
-  - {fileID: 345687945002987808}
-  - {fileID: 3672330977397687062}
-  m_Father: {fileID: 1154880799668321771}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &5685578962410452736
 GameObject:
   m_ObjectHideFlags: 0
@@ -375,7 +378,7 @@ Transform:
   m_LocalScale: {x: 100, y: 100, z: 100}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 5248273068014579951}
+  m_Father: {fileID: 6357804134640062828}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &6538186498459939098
 MeshFilter:
@@ -459,11 +462,11 @@ Transform:
   m_GameObject: {fileID: 5754411447333999417}
   serializedVersion: 2
   m_LocalRotation: {x: -0.5053384, y: 0.013963173, z: 0.00817846, w: 0.86276954}
-  m_LocalPosition: {x: 0.04192161, y: 2.9724388, z: 2.2875922}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: 0.04192161, y: 2.9724388, z: 2.0375922}
+  m_LocalScale: {x: 1, y: 0.99999994, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 3437181703349838813}
+  m_Father: {fileID: 8228493410964064737}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &5841438042414116074
 GameObject:
@@ -496,7 +499,7 @@ Transform:
   m_LocalScale: {x: 100, y: 100, z: 100}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 5248273068014579951}
+  m_Father: {fileID: 6357804134640062828}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &7739573529378299941
 MeshFilter:
@@ -584,6 +587,6 @@ Transform:
   m_LocalScale: {x: 0.79759276, y: 0.79759276, z: 0.79759276}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 5248273068014579951}
+  - {fileID: 6357804134640062828}
   m_Father: {fileID: 8228493410964064737}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}

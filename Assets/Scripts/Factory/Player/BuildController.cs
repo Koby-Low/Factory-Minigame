@@ -367,10 +367,10 @@ public class BuildController : MonoBehaviour
     }
 
     // Turns a building a quarter turn where it stands (a chute needs room for its bin on the new side)
-    public bool TryRotate(GridBuilding building)
+    public bool TryRotate(GridBuilding building, bool clockwise = true)
     {
         if (building == null || !building.CanMove) return false;
-        Dir facing = building.Facing.Clockwise();
+        Dir facing = clockwise ? building.Facing.Clockwise() : building.Facing.CounterClockwise();
         if (building is FactoryChute chute && !chute.CanMoveTo(chute.Cell, facing)) { Toast("No room to turn it: the bin needs the next cell free."); return false; }
         building.MoveTo(building.Cell, facing);
         ConveyorSystem.Instance.RebuildNetworksSoon();

@@ -67,6 +67,9 @@ public class Box : MonoBehaviour
     [SerializeField] private Transform contentsAnchor;
     [Tooltip("Moves the stamp and damage markers (e.g. to the rim of a cup, so they don't cover what's inside).")]
     [SerializeField] private Vector3 markerOffset;
+    [Tooltip("A flat spiral that turns under the box once a scanner finds its toy reduced or damaged (tinted per stamp).")]
+    [SerializeField] private Material spiralMarkMaterial;
+    [SerializeField] private float spiralMarkSize = 1.3f;
 
     [Header("UI (optional)")]
     [SerializeField] private GameUI gameUI;
@@ -105,6 +108,7 @@ public class Box : MonoBehaviour
     private Color tierColour = Color.white;
     private GameObject stampMarker;
     private GameObject damageMarker;
+    private GameObject spiralMark;
 
     // Used by the desk placement (measured once, with the box standing upright)
     public float BottomOffset { get; private set; }     // distance from the pivot to the bottom of the box
@@ -299,6 +303,7 @@ public class Box : MonoBehaviour
         {
             if (r.transform.IsChildOf(transform) && (stampMarker == null || !r.transform.IsChildOf(stampMarker.transform))
                 && (damageMarker == null || !r.transform.IsChildOf(damageMarker.transform))
+                && (spiralMark == null || !r.transform.IsChildOf(spiralMark.transform))
                 && (contentsAnchor == null || !r.transform.IsChildOf(contentsAnchor)))
             {
                 // Tint on top of the material's own colour (so a basic box stays cardboard-coloured)
@@ -317,6 +322,15 @@ public class Box : MonoBehaviour
                               : Stamp == BoxStamp.Reduced ? new Color(1f, 0.65f, 0.1f)
                               : new Color(0.9f, 0.1f, 0.1f);
             SetMarkerColour(stampMarker, stampColour);
+        }
+
+        // Discounted or damaged toy: a turning spiral under the box
+        bool spiralled = Stamp == BoxStamp.Reduced || Stamp == BoxStamp.Damaged;
+        if (spiralled && spiralMark == null && spiralMarkMaterial != null) spiralMark = MakeSpiralMark();
+        if (spiralMark != null)
+        {
+            spiralMark.SetActive(spiralled);
+            SetMarkerColour(spiralMark, Stamp == BoxStamp.Damaged ? new Color(1f, 0.15f, 0.25f, 0.95f) : new Color(1f, 0.6f, 0.12f, 0.95f));
         }
 
         if (IsDamaged && damageMarker == null)
@@ -339,6 +353,25 @@ public class Box : MonoBehaviour
         offset += markerOffset;
         marker.transform.localPosition = new Vector3(offset.x / s.x, (TopOffset + 0.05f + markerOffset.y) / s.y, offset.z / s.z);
         return marker;
+    }
+
+    // Lying flat just above whatever the box stands on, a little wider than its foot
+    private GameObject MakeSpiralMark()
+    {
+        GameObject mark = GameObject.CreatePrimitive(PrimitiveType.Quad);
+        mark.name = "Spiral Mark";
+        Destroy(mark.GetComponent<Collider>());
+        mark.AddComponent<NoHighlight>();
+        mark.AddComponent<Spinner>().degreesPerSecond = 70f;
+        mark.transform.SetParent(transform, false);
+        Vector3 s = transform.lossyScale;
+        mark.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        mark.transform.localScale = new Vector3(spiralMarkSize / s.x, spiralMarkSize / s.z, 1f / s.y);
+        mark.transform.localPosition = new Vector3(0f, (-BottomOffset + 0.012f) / s.y, 0f);
+        var r = mark.GetComponent<Renderer>();
+        r.sharedMaterial = spiralMarkMaterial;
+        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        return mark;
     }
 
     private static void SetMarkerColour(GameObject marker, Color colour)

@@ -147,7 +147,19 @@ public class FactoryUI : MonoBehaviour
         if (component is ConveyorLine line)
             AddMenuButton(line.Running ? "Stop this line" : "Start this line", () => { line.ToggleRunning(); HideMenu(); });
         if (component.CanMove && component is GridBuilding turnable)
-            AddMenuButton("Rotate", () => { BuildController.Instance.TryRotate(turnable); HideMenu(); });
+        {
+            // Two turn buttons side by side; the menu (and the selection) stays open so you can keep turning
+            var turnRow = new VisualElement();
+            turnRow.style.flexDirection = FlexDirection.Row;
+            turnRow.style.marginTop = 3;
+            var left = MakeButton("\u00AB Turn left", () => BuildController.Instance.TryRotate(turnable, clockwise: false));
+            var right = MakeButton("Turn right \u00BB", () => BuildController.Instance.TryRotate(turnable, clockwise: true));
+            left.style.flexGrow = right.style.flexGrow = 1;
+            left.style.marginRight = 3;
+            turnRow.Add(left);
+            turnRow.Add(right);
+            menu.Add(turnRow);
+        }
         if (component.CanMove)
             AddMenuButton("Move", () =>
             {

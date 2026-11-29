@@ -637,6 +637,8 @@ MonoBehaviour:
   uprightDuration: 0.3
   contentsAnchor: {fileID: 1939215885222240950}
   markerOffset: {x: 0, y: 0, z: 0.72}
+  spiralMarkMaterial: {fileID: 2100000, guid: 22ed996d5918544738b748a970b4f511, type: 2}
+  spiralMarkSize: 1.7
   gameUI: {fileID: 0}
 --- !u!1 &8066619840733356819
 GameObject:
