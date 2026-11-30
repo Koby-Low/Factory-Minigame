@@ -60,7 +60,6 @@ public class ConveyorItem : MonoBehaviour
             rb.interpolation = RigidbodyInterpolation.None;
         }
         transform.SetParent(null, true);
-        if (Box != null) Box.CloseEmpty();
     }
 
     // Called when it leaves the belts. makePhysical: falls and collides again (taken off, line removed, ...)

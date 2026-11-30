@@ -88,7 +88,6 @@ public class ShredderMachine : GridBuilding, IItemReceiver
 
             if (obj != null) Destroy(obj);
             Shredded++;
-            FloatingText.Spawn("shredded", transform.position + Vector3.up * 2.5f, new Color(0.8f, 0.8f, 0.8f));
         }
         busy = false;
     }

@@ -1,0 +1,122 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements">
+    <Style src="Wonderland.uss" />
+
+    <!-- HUD: doesn't catch clicks itself (picking-mode Ignore), only its buttons do -->
+    <ui:VisualElement name="hud" class="screen" picking-mode="Ignore">
+        <ui:VisualElement name="money-badge" class="badge top-left" picking-mode="Ignore">
+            <ui:VisualElement class="badge__hex" picking-mode="Ignore">
+                <ui:VisualElement class="badge__icon icon-coins" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement class="badge__plate" picking-mode="Ignore">
+                <ui:Label name="money-label" text="0 €" class="badge__text" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:Label name="gain-label" text="+10 €" class="gain" picking-mode="Ignore" />
+
+        <ui:VisualElement name="satisfaction-badge" class="badge top-middle" picking-mode="Ignore">
+            <ui:VisualElement class="badge__hex" picking-mode="Ignore">
+                <ui:VisualElement name="smiley" class="badge__icon icon-smiley" picking-mode="Ignore" />
+                <ui:VisualElement name="smiley-sad" class="badge__icon icon-smiley-sad" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement class="badge__plate" picking-mode="Ignore">
+                <ui:Label name="satisfaction-label" text="50%" class="badge__text" picking-mode="Ignore" />
+                <ui:VisualElement class="satisfaction-bar" picking-mode="Ignore">
+                    <ui:VisualElement class="segment" picking-mode="Ignore" />
+                    <ui:VisualElement class="segment" picking-mode="Ignore" />
+                    <ui:VisualElement class="segment" picking-mode="Ignore" />
+                    <ui:VisualElement class="segment" picking-mode="Ignore" />
+                    <ui:VisualElement class="segment" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:Label name="level-label" text="Level 1" class="level" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:Button name="pause-button" class="badge-button top-right">
+            <ui:VisualElement class="badge__hex" picking-mode="Ignore">
+                <ui:VisualElement class="badge__icon icon-pause" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement class="badge__plate" picking-mode="Ignore">
+                <ui:Label text="Pause" class="badge__text" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:Button>
+
+        <ui:Button name="store-button" class="badge-button bottom-left">
+            <ui:VisualElement class="badge__hex" picking-mode="Ignore">
+                <ui:VisualElement class="badge__icon icon-store" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement class="badge__plate" picking-mode="Ignore">
+                <ui:Label text="Store" class="badge__text" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:Button>
+
+        <ui:Label name="toast-label" text="" class="toast" picking-mode="Ignore" />
+        <ui:Label name="hint-label" text="" class="hint" picking-mode="Ignore" />
+    </ui:VisualElement>
+
+    <!-- Store: the Store and Upgrades tabs -->
+    <ui:VisualElement name="store-panel" class="panel store-panel">
+        <ui:VisualElement class="tabs">
+            <ui:Button name="store-tab" class="badge-button tab tab--active">
+                <ui:VisualElement class="badge__hex" picking-mode="Ignore">
+                    <ui:VisualElement class="badge__icon icon-store" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement class="badge__plate" picking-mode="Ignore">
+                    <ui:Label text="Store" class="badge__text" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:Button>
+            <ui:Button name="upgrades-tab" class="badge-button tab">
+                <ui:VisualElement class="badge__hex" picking-mode="Ignore">
+                    <ui:VisualElement class="badge__icon icon-coins" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement class="badge__plate" picking-mode="Ignore">
+                    <ui:Label text="Upgrades" class="badge__text" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:Button>
+        </ui:VisualElement>
+        <ui:Button name="store-close-button" text="X" class="close-button" />
+        <ui:Label text="Sell enough hats to improve your factory!" class="subtitle" />
+        <ui:ScrollView name="store-scroll" mode="Vertical" style="max-height: 560px;">
+            <ui:VisualElement name="store-list" class="card-row" />
+            <ui:VisualElement name="upgrade-list" />
+        </ui:ScrollView>
+    </ui:VisualElement>
+
+    <!-- The menu of a selected machine or belt -->
+    <ui:VisualElement name="machine-menu" class="machine-menu">
+        <ui:Label name="menu-title" text="Machine" class="menu-title" />
+        <ui:Label name="menu-status" text="" class="menu-status" />
+        <ui:VisualElement name="menu-sorter-rules" />
+        <ui:VisualElement class="menu-row">
+            <ui:Button name="menu-upgrades-button" text="Upgrades" class="small-button" />
+            <ui:Button name="menu-move-button" text="Move" class="small-button" />
+            <ui:Button name="menu-sell-button" text="Sell" class="small-button" />
+        </ui:VisualElement>
+        <ui:VisualElement name="menu-turn-row" class="menu-row">
+            <ui:Button name="menu-turn-left-button" text="« Turn left" class="small-button" />
+            <ui:Button name="menu-turn-right-button" text="Turn right »" class="small-button" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+
+    <!-- Pause menu -->
+    <ui:VisualElement name="pause-menu" class="overlay">
+        <ui:VisualElement class="panel" style="align-items: center;">
+            <ui:Label text="Paused" class="title" />
+            <ui:Button name="resume-button" text="Resume" class="menu-button" />
+            <ui:Button name="end-game-button" text="End game" class="menu-button" />
+            <ui:Button name="main-menu-button" text="Main menu" class="menu-button" />
+            <ui:Button name="quit-button" text="Quit" class="menu-button" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+
+    <!-- End screen: the score and stats -->
+    <ui:VisualElement name="end-screen" class="overlay">
+        <ui:VisualElement class="panel" style="align-items: center;">
+            <ui:Label text="Closing time!" class="title" />
+            <ui:Label name="end-score-label" text="Score: 0 €" class="end-score" />
+            <ui:Label name="end-high-score-label" text="" class="subtitle" />
+            <ui:Label name="end-stats-label" text="" class="end-stats" />
+            <ui:Button name="end-main-menu-button" text="Main menu" class="menu-button" />
+            <ui:Button name="end-quit-button" text="Quit" class="menu-button" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

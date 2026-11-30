@@ -12,15 +12,18 @@ using UnityEngine.InputSystem;
 //  - Automatic boxer: click a chute's bin.
 //  - Other buildings: click a free cell.
 // After placing (or when it can't go there, or you can't pay) building stops: select it in the store again for another.
+// Placing plays the player's Build animation.
 //
 // Moving: click something to select it (it turns blue), then drag it (or choose Move in its menu). The thing itself
 // follows the mouse (blue where it can go, red where it can't) and is dropped where you let go. A belt moves together
-// with every belt connected to it. R turns it, right click or Esc puts it back.
+// with every belt connected to it. R (Turn) turns it, right click (Cancel) puts it back.
+// Point, Click, Cancel and Turn are called by the Player Input component.
 public class BuildController : MonoBehaviour
 {
     public static BuildController Instance { get; private set; }
 
     [SerializeField] private Camera cam;
+    [SerializeField] private PlayerController player;
     [SerializeField] private Material ghostValid;
     [SerializeField] private Material ghostInvalid;
 
@@ -43,10 +46,40 @@ public class BuildController : MonoBehaviour
     private readonly List<GameObject> ghosts = new List<GameObject>();
     private int ghostsUsed;
 
+    // Input this frame (set by the Player Input events, cleared at the end of the frame)
+    private Vector2 pointer;
+    private bool clickPressed, clickReleased;
+
     void Awake()
     {
         Instance = this;
         if (cam == null) cam = Camera.main;
+    }
+
+    // ---------- Input (Player Input component events) ----------
+
+    public void Point(InputAction.CallbackContext context) => pointer = context.ReadValue<Vector2>();
+
+    public void Click(InputAction.CallbackContext context)
+    {
+        if (context.started) clickPressed = true;
+        if (context.canceled) clickReleased = true;
+    }
+
+    public void CancelPlacing(InputAction.CallbackContext context)
+    {
+        if (context.performed && IsPlacing) Cancel();
+    }
+
+    public void Turn(InputAction.CallbackContext context)
+    {
+        if (context.performed && IsPlacing) rotation = rotation.Clockwise();
+    }
+
+    void LateUpdate()
+    {
+        clickPressed = false;
+        clickReleased = false;
     }
 
     // ---------- Starting / stopping ----------
@@ -65,7 +98,7 @@ public class BuildController : MonoBehaviour
     public void BeginMove(FactoryComponent component, Vector2Int grabCell, bool byDrag)
     {
         if (component == null || !component.CanMove) return;
-        if (FactoryUI.Instance != null) FactoryUI.Instance.HideMenu();
+        MachineMenu.Instance.Hide();
         Cancel();
         Moving = component;
         moveByDrag = byDrag;
@@ -137,25 +170,19 @@ public class BuildController : MonoBehaviour
         if (!ReferenceEquals(Moving, null) && Moving == null) Cancel();   // what was being moved got destroyed
         if (!IsPlacing) { HideGhosts(); return; }
 
-        Keyboard kb = Keyboard.current;
-        Mouse mouse = Mouse.current;
-        if (mouse == null) return;
-        if ((kb != null && kb.escapeKey.wasPressedThisFrame) || mouse.rightButton.wasPressedThisFrame) { Cancel(); return; }
-        if (kb != null && kb.rKey.wasPressedThisFrame) rotation = rotation.Clockwise();
-
-        Vector2 screen = mouse.position.ReadValue();
-        bool overUI = FactoryUI.Instance != null && FactoryUI.Instance.IsPointerOverUI(screen);
+        if (Time.timeScale == 0f) return;   // paused
+        bool overUI = GameUI.Instance.IsPointerOverUI(pointer);
         if (overUI && !dragging && !moveByDrag) { HideGhosts(); return; }
-        if (!FactoryGrid.Instance.ScreenToCell(cam, screen, out Vector2Int cell, out _)) { HideGhosts(); return; }
+        if (!FactoryGrid.Instance.ScreenToCell(cam, pointer, out Vector2Int cell, out _)) { HideGhosts(); return; }
 
-        bool clickedNow = mouse.leftButton.wasPressedThisFrame && Time.frameCount > ignoreClicksUntilFrame;
+        bool clickedNow = clickPressed && Time.frameCount > ignoreClicksUntilFrame;
 
-        if (Moving != null) UpdateMove(cell, mouse, clickedNow);
+        if (Moving != null) UpdateMove(cell, clickedNow);
         else
         {
             switch (Selected.kind)
             {
-                case PlaceKind.Conveyor: UpdateConveyor(cell, mouse, clickedNow); break;
+                case PlaceKind.Conveyor: UpdateConveyor(cell, clickedNow); break;
                 case PlaceKind.OnConveyor: UpdateOnConveyor(cell, clickedNow); break;
                 case PlaceKind.AtChute: UpdateAtChute(cell, clickedNow); break;
                 default: UpdateBuilding(cell, clickedNow); break;
@@ -166,7 +193,7 @@ public class BuildController : MonoBehaviour
 
     // ---------- Conveyors ----------
 
-    private void UpdateConveyor(Vector2Int cell, Mouse mouse, bool clickedNow)
+    private void UpdateConveyor(Vector2Int cell, bool clickedNow)
     {
         if (clickedNow) { dragging = true; dragStart = cell; }
 
@@ -182,7 +209,7 @@ public class BuildController : MonoBehaviour
         string joins = plan.StartJoin != null || plan.EndJoin != null ? "  (joins the existing belt)" : "";
         Hint = HintFor(Selected, cost, plan.Valid ? (affordable ? "" : "Not enough money") : plan.Problem) + joins;
 
-        if (dragging && mouse.leftButton.wasReleasedThisFrame)
+        if (dragging && clickReleased)
         {
             dragging = false;
             if (!plan.Valid) { Fail("Can't build that conveyor: " + plan.Problem.ToLower() + "."); return; }
@@ -191,6 +218,7 @@ public class BuildController : MonoBehaviour
             line.PaidPrice = cost;
             line.ShopId = Selected.id;
             Shop.Instance.RegisterPurchase(Selected);
+            player.PlayBuild();
             Cancel();   // placed: back to normal
         }
     }
@@ -270,9 +298,9 @@ public class BuildController : MonoBehaviour
 
     // ---------- Moving ----------
 
-    private void UpdateMove(Vector2Int cell, Mouse mouse, bool clickedNow)
+    private void UpdateMove(Vector2Int cell, bool clickedNow)
     {
-        bool drop = moveByDrag ? mouse.leftButton.wasReleasedThisFrame : clickedNow;
+        bool drop = moveByDrag ? clickReleased : clickedNow;
         bool valid;
         string problem = "";
         FactoryGrid grid = FactoryGrid.Instance;
@@ -327,7 +355,7 @@ public class BuildController : MonoBehaviour
             {
                 if (!valid) { Fail(problem + "."); return; }
                 Dir facing = rotation;
-                CommitMove(() => { boxer.MoveToChute(chute, facing); ConveyorSystem.Instance.RebuildNetworksSoon(); });
+                CommitMove(() => boxer.MoveToChute(chute, facing));
                 return;
             }
         }
@@ -354,7 +382,7 @@ public class BuildController : MonoBehaviour
             {
                 if (!valid) { Fail($"Can't move the {building.DisplayName} there: something is in the way."); return; }
                 Dir facing = rotation;
-                CommitMove(() => { building.MoveTo(cell, facing); ConveyorSystem.Instance.RebuildNetworksSoon(); });
+                CommitMove(() => building.MoveTo(cell, facing));
                 return;
             }
         }
@@ -363,7 +391,7 @@ public class BuildController : MonoBehaviour
         SetMoveTint(valid ? Highlight.Selected : Highlight.Invalid);
         string how = moveByDrag ? "Release to put it here" : "Click to put it here";
         string what = Moving is ConveyorLine cl && cl.Connected().Count > 1 ? $"{cl.Connected().Count} connected belts" : Moving.DisplayName;
-        Hint = $"Moving {what}: {how}{(problem != "" ? $"  ({problem})" : "")}.   R: turn   Right click / Esc: put it back";
+        Hint = $"Moving {what}: {how}{(problem != "" ? $"  ({problem})" : "")}.   R: turn   Right click: put it back";
     }
 
     // Turns a building a quarter turn where it stands (a chute needs room for its bin on the new side)
@@ -373,7 +401,6 @@ public class BuildController : MonoBehaviour
         Dir facing = clockwise ? building.Facing.Clockwise() : building.Facing.CounterClockwise();
         if (building is FactoryChute chute && !chute.CanMoveTo(chute.Cell, facing)) { Toast("No room to turn it: the bin needs the next cell free."); return false; }
         building.MoveTo(building.Cell, facing);
-        ConveyorSystem.Instance.RebuildNetworksSoon();
         return true;
     }
 
@@ -392,6 +419,7 @@ public class BuildController : MonoBehaviour
         component.PaidPrice = Selected.price;
         component.ShopId = Selected.id;
         Shop.Instance.RegisterPurchase(Selected);
+        player.PlayBuild();
         Cancel();
     }
 
@@ -400,12 +428,12 @@ public class BuildController : MonoBehaviour
         string action = item.kind == PlaceKind.Conveyor ? "Click and drag to build" : "Click to build";
         string price = cost > 0f ? $"  €{cost:0.##}" : "";
         string issue = string.IsNullOrEmpty(problem) ? "" : $"  ({problem})";
-        return $"{item.displayName}{price}: {action}{issue}.   Right click / Esc: stop building";
+        return $"{item.displayName}{price}: {action}{issue}.   Right click: stop building";
     }
 
     private static void Toast(string text)
     {
-        if (FactoryUI.Instance != null) FactoryUI.Instance.Toast(text);
+        GameUI.Instance.Toast(text);
     }
 
     // See-through block on a cell, with a small marker on the side it faces

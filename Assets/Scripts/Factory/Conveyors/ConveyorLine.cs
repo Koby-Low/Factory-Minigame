@@ -1,10 +1,8 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// A conveyor line: the tiles placed in one click-and-drag.
-// Lines that are connected to each other (directly, or through a splitter or merger) form one network with one
-// lever: the lever on the oldest line of the network stops and starts all of it. The other lines hide their lever.
-// Belt speed is an upgrade shared by all conveyor belts.
+// A conveyor line: the tiles placed in one click-and-drag. It runs at the belt speed, which is an upgrade shared by
+// all conveyor belts. Its CardRibbon draws the playing cards.
 public class ConveyorLine : FactoryComponent
 {
     private static int lineCounter;
@@ -12,16 +10,9 @@ public class ConveyorLine : FactoryComponent
     private static void ResetCounter() => lineCounter = 0;
 
     public readonly List<ConveyorTile> Tiles = new List<ConveyorTile>();
-    public int Id { get; private set; }
-    public ConveyorLever Lever { get; private set; }
 
-    // The line whose lever controls this one (itself if it's the oldest in its network)
-    public ConveyorLine NetworkRoot { get; set; }
-    private bool ownRunning = true;
-
-    public bool Running => NetworkRoot != null && NetworkRoot != this ? NetworkRoot.Running : ownRunning;
-    public float Speed => Running ? SpeedAt(UpgradeLevel(0)) : 0f;
     private const int SpeedLevels = 8;
+    public float Speed => SpeedAt(UpgradeLevel(0));
     private static float SpeedAt(int level) => Upgrade.Curve(ConveyorSystem.Instance.BaseSpeed, ConveyorSystem.Instance.MaxSpeed, level, SpeedLevels);
 
     public override string GroupName => "Conveyor belts";
@@ -35,20 +26,17 @@ public class ConveyorLine : FactoryComponent
     {
         get
         {
-            int boxes = 0;
-            foreach (ConveyorTile t in Tiles) boxes += t.Items.Count;
-            string control = NetworkRoot != null && NetworkRoot != this ? $"Controlled by the lever of {NetworkRoot.DisplayName}" : "Has its own lever";
-            return $"{Tiles.Count} tiles, {boxes} boxes on it\n{(Running ? "Running" : "STOPPED")}. {control}";
+            int cups = 0;
+            foreach (ConveyorTile t in Tiles) cups += t.Items.Count;
+            return $"{Tiles.Count} tiles, {cups} teacups on it\n{Speed:0.0} m/s";
         }
     }
 
-    public void Init(IReadOnlyList<TileSpec> specs, ConveyorLever leverPrefab)
+    public void Init(IReadOnlyList<TileSpec> specs)
     {
         lineCounter++;
-        Id = lineCounter;
-        DisplayName = "Conveyor line " + Id;
+        DisplayName = "Conveyor line " + lineCounter;
         name = DisplayName;
-        NetworkRoot = this;
 
         foreach (TileSpec spec in specs)
         {
@@ -59,55 +47,36 @@ public class ConveyorLine : FactoryComponent
             Tiles.Add(tile);
         }
 
-        // Lever next to the first tile, on its left side
-        if (leverPrefab != null && Tiles.Count > 0)
-        {
-            ConveyorTile first = Tiles[0];
-            Dir left = first.OutSide.CounterClockwise();
-            float cell = FactoryGrid.Instance.CellSize;
-            Vector3 position = FactoryGrid.Instance.CellCenter(first.Cell) + left.ToVector3() * (cell * 0.5f) - first.OutSide.ToVector3() * (cell * 0.3f);
-            Lever = Instantiate(leverPrefab, position, first.OutSide.ToRotation(), transform);
-            Lever.Line = this;
-            Lever.SetOn(true);
-        }
-
         gameObject.AddComponent<CardRibbon>();   // the playing cards
-    }
-
-    // Starts/stops the whole network this line is in
-    public void SetRunning(bool running)
-    {
-        ConveyorLine root = NetworkRoot != null ? NetworkRoot : this;
-        root.ownRunning = running;
-        foreach (ConveyorLine l in ConveyorSystem.Instance.Lines)
-            if (l != null && l.NetworkRoot == root && l.Lever != null) l.Lever.SetOn(running);
-    }
-
-    public void ToggleRunning() => SetRunning(!Running);
-
-    // Called by the ConveyorSystem when the networks are worked out again
-    public void ApplyNetwork(ConveyorLine root)
-    {
-        if (NetworkRoot != root && root == this) ownRunning = Running;   // keeps the state it had when it splits off
-        NetworkRoot = root;
-        if (Lever != null)
-        {
-            Lever.gameObject.SetActive(root == this);
-            Lever.SetOn(Running);
-        }
     }
 
     public override bool Owns(Component occupant) => occupant is ConveyorTile t && t.Line == this;
 
-    // The lines connected to this one (its network): they're selected and moved together
+    // This line and every line that passes cups to it or takes cups from it (directly or through a machine), and so
+    // on: they're moved together, so they stay connected
     public List<ConveyorLine> Connected()
     {
-        var list = new List<ConveyorLine>();
-        ConveyorLine root = NetworkRoot != null ? NetworkRoot : this;
-        foreach (ConveyorLine l in ConveyorSystem.Instance.Lines)
-            if (l != null && (l == this || l.NetworkRoot == root)) list.Add(l);
-        if (!list.Contains(this)) list.Add(this);
-        return list;
+        var found = new List<ConveyorLine> { this };
+        for (int i = 0; i < found.Count; i++)   // the list grows while we go through it
+        {
+            foreach (ConveyorTile tile in found[i].Tiles)
+            {
+                for (int d = 0; d < 4; d++)
+                {
+                    var next = FactoryGrid.Instance.GetOccupant(tile.Cell + ((Dir)d).Offset()) as ConveyorTile;
+                    if (next == null || next.Line == null || found.Contains(next.Line)) continue;
+                    if (PassesTo(tile, next, (Dir)d) || PassesTo(next, tile, ((Dir)d).Opposite())) found.Add(next.Line);
+                }
+            }
+        }
+        return found;
+    }
+
+    // Does `from` send cups over its `side` edge into `to`?
+    private static bool PassesTo(ConveyorTile from, ConveyorTile to, Dir side)
+    {
+        bool outputs = from.Machine != null ? from.Machine.CanOutputTo(side) : from.OutSide == side;
+        return outputs && to.AcceptsFrom(side.Opposite());
     }
 
     public override List<Transform> MoveParts() => Connected().ConvertAll(l => l.transform);
@@ -119,7 +88,6 @@ public class ConveyorLine : FactoryComponent
         foreach (ConveyorTile t in Tiles) grid.Release(t.Cell, t);
         transform.position += new Vector3(offset.x, 0f, offset.y) * grid.CellSize;
         foreach (ConveyorTile t in Tiles) t.Relocate(t.Cell + offset);
-        ConveyorSystem.Instance.RebuildNetworksSoon();
     }
 
     protected override void OnRemoved()

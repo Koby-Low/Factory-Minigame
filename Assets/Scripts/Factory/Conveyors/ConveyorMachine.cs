@@ -20,11 +20,9 @@ public abstract class ConveyorMachine : FactoryComponent
         tile.Machine = this;
         transform.SetPositionAndRotation(FactoryGrid.Instance.CellCenter(tile.Cell), tile.OutSide.ToRotation());
         transform.SetParent(tile.transform, true);
-        FaceLabelsUp();
         // Boxes already past the middle keep going; the rest let the machine decide
         foreach (ConveyorItem item in tile.Items)
             if (!item.PassedCenter) item.ExitDecided = false;
-        ConveyorSystem.Instance.RebuildNetworksSoon();
     }
 
     // Moves the machine to another straight belt tile (the caller checked it's free)

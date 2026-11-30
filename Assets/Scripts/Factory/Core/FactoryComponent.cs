@@ -106,7 +106,6 @@ public abstract class FactoryComponent : MonoBehaviour
         if (Refund > 0f && Economy.Instance != null) Economy.Instance.AddMoney(Refund);
         OnRemoved();
         Destroy(gameObject);
-        if (ConveyorSystem.Instance != null) ConveyorSystem.Instance.RebuildNetworksSoon();
     }
 
     // Free up cells, drop items, ... before it's destroyed
@@ -117,13 +116,6 @@ public abstract class FactoryComponent : MonoBehaviour
 
     // Everything that is selected and moves together with this (a belt: every belt connected to it)
     public virtual List<Transform> MoveParts() => new List<Transform> { transform };
-
-    // Name labels lie flat and always read the same way, however the machine is turned
-    protected void FaceLabelsUp()
-    {
-        foreach (TextMesh label in GetComponentsInChildren<TextMesh>())
-            label.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
-    }
 }
 
 // A building that takes up one grid cell and faces a direction
@@ -147,7 +139,6 @@ public abstract class GridBuilding : FactoryComponent
         Facing = facing;
         transform.SetPositionAndRotation(FactoryGrid.Instance.CellCenter(cell), facing.ToRotation());
         FactoryGrid.Instance.Occupy(cell, this);
-        FaceLabelsUp();
     }
 
     protected override void OnRemoved()
@@ -161,13 +152,6 @@ public interface IItemReceiver
 {
     bool CanReceive(ConveyorItem item, Dir fromSide);
     void Receive(ConveyorItem item);
-}
-
-// Something in the world you can click (lever, ...). Physical things need the player close by.
-public interface IClickable
-{
-    bool NeedsReach { get; }
-    void OnClicked();
 }
 
 // Physics layers: boxes, toys and conveyor belts go on "Items", which the player walks through
@@ -203,7 +187,7 @@ public static class Highlight
             if (part == null) continue;
             foreach (Renderer r in part.GetComponentsInChildren<Renderer>())
             {
-                if (r is ParticleSystemRenderer || r.GetComponent<TextMesh>() != null || r.GetComponent<GrassPatch>() != null || r.GetComponent<NoHighlight>() != null) continue;
+                if (r is ParticleSystemRenderer || r.GetComponent<NoHighlight>() != null) continue;
                 if (r.GetComponentInParent<Box>() != null) continue;   // boxes keep their own tint
                 if (colour.HasValue)
                 {
@@ -215,10 +199,5 @@ public static class Highlight
                 else r.SetPropertyBlock(null);
             }
         }
-        // Lever lamps use the same trick for their colour: give it back
-        foreach (Transform part in parts)
-            if (part != null)
-                foreach (ConveyorLever lever in part.GetComponentsInChildren<ConveyorLever>(true))
-                    if (lever.Line != null) lever.SetOn(lever.Line.Running);
     }
 }

@@ -26,10 +26,8 @@ public class FactoryChute : GridBuilding
     [SerializeField] private Transform spout;
 
     [Header("Pouring")]
-    [Tooltip("The teapot model: lifts up and tips forward each time a toy comes out.")]
-    [SerializeField] private Transform pourModel;
-    [SerializeField] private float pourLift = 0.5f;
-    [SerializeField] private float pourTilt = 24f;
+    [Tooltip("The teapot model's Animator: its \"Pour\" trigger lifts and tips the teapot (Idle -> Pour -> Idle).")]
+    [SerializeField] private Animator pourAnimator;
 
     public Vector2Int OutputCell => Cell + Facing.Offset();
     public ChuteBin Bin { get; private set; }
@@ -38,9 +36,6 @@ public class FactoryChute : GridBuilding
     public override bool CanRemove => PaidPrice > 0f;   // the starting chute stays
 
     private float timer;
-    private Vector3 modelRestPosition;
-    private Quaternion modelRestRotation;
-    private Coroutine pouring;
 
     private const int SpeedLevels = 10;
     private float Interval => IntervalAt(UpgradeLevel(0));
@@ -138,54 +133,14 @@ public class FactoryChute : GridBuilding
         timer = 0f;
     }
 
-    void Awake()
-    {
-        if (pourModel != null)
-        {
-            modelRestPosition = pourModel.localPosition;
-            modelRestRotation = pourModel.localRotation;
-        }
-    }
-
-    // The teapot lifts, tips forward while the toy comes out of the spout, and settles back down
+    // The teapot lifts and tips forward while the toy comes out of the spout (the Pour state of its Animator).
+    // When it's upgraded to make toys quickly, the pour plays faster too.
     public void PlayPour()
     {
         FactoryAudio.Play(FactoryAudio.Sound.HatSpawn, spout != null ? spout.position : transform.position);
-        if (pourModel == null) return;
-        if (pouring != null) StopCoroutine(pouring);
-        pouring = StartCoroutine(Pour());
-    }
-
-    private System.Collections.IEnumerator Pour()
-    {
-        float rise = 0.3f * Tempo, hold = 0.55f * Tempo, settle = 0.45f * Tempo;
-        Vector3 fromPosition = pourModel.localPosition;
-        Quaternion fromRotation = pourModel.localRotation;
-        Vector3 upPosition = modelRestPosition + Vector3.up * pourLift;
-        Quaternion tipped = modelRestRotation * Quaternion.Euler(pourTilt, 0f, 0f);   // top forward, spout down
-
-        for (float time = 0f; time < rise; time += Time.deltaTime)
-        {
-            float e = 1f - Mathf.Pow(1f - time / rise, 3f);   // quick start, soft stop
-            pourModel.SetLocalPositionAndRotation(Vector3.Lerp(fromPosition, upPosition, e), Quaternion.Slerp(fromRotation, tipped, e));
-            yield return null;
-        }
-        for (float time = 0f; time < hold; time += Time.deltaTime)
-        {
-            // A little extra tip while it pours
-            float extra = Mathf.Sin(time / hold * Mathf.PI) * 0.25f;
-            pourModel.SetLocalPositionAndRotation(upPosition, modelRestRotation * Quaternion.Euler(pourTilt * (1f + extra), 0f, 0f));
-            yield return null;
-        }
-        for (float time = 0f; time < settle; time += Time.deltaTime)
-        {
-            float t = time / settle;
-            float e = t * t * (3f - 2f * t);
-            pourModel.SetLocalPositionAndRotation(Vector3.Lerp(upPosition, modelRestPosition, e), Quaternion.Slerp(tipped, modelRestRotation, e));
-            yield return null;
-        }
-        pourModel.SetLocalPositionAndRotation(modelRestPosition, modelRestRotation);
-        pouring = null;
+        if (pourAnimator == null) return;
+        pourAnimator.SetFloat("PourSpeed", 1f / Tempo);
+        pourAnimator.SetTrigger("Pour");
     }
 
     void Start()
@@ -221,19 +176,7 @@ public class FactoryChute : GridBuilding
         return go;
     }
 
-    private ToyDefinition PickToy()
-    {
-        float total = 0f;
-        foreach (ToyDefinition t in toys) if (t != null) total += Mathf.Max(0f, t.spawnWeight);
-        float roll = Random.value * total;
-        foreach (ToyDefinition t in toys)
-        {
-            if (t == null) continue;
-            roll -= Mathf.Max(0f, t.spawnWeight);
-            if (roll <= 0f) return t;
-        }
-        return toys[0];
-    }
+    private ToyDefinition PickToy() => toys[Random.Range(0, toys.Count)];
 
     private ToyQuality RollQuality()
     {

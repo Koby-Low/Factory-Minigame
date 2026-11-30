@@ -47,11 +47,6 @@ public class ConveyorSystem : MonoBehaviour
     [SerializeField] private Rect[] cardFaces = new Rect[0];
     [Tooltip("The slits in the floor where the cards go in and out.")]
     [SerializeField] private Material slotMaterial;
-    [Tooltip("Painted grass under the cards (fades out at the sides, repeats along the line).")]
-    [SerializeField] private Material grassStripMaterial;
-    [Tooltip("Width of the grass under the cards, in metres.")]
-    [SerializeField] private float grassStripWidth = 2.4f;
-    [SerializeField] private ConveyorLever leverPrefab;
 
     public float BeltHeight => beltHeight;
     public float BeltWidth => beltWidth;
@@ -73,8 +68,6 @@ public class ConveyorSystem : MonoBehaviour
     public Material CardFaceMaterial => cardFaceMaterial;
     public Material CardBackMaterial => cardBackMaterial;
     public Material SlotMaterial => slotMaterial;
-    public Material GrassStripMaterial => grassStripMaterial;
-    public float GrassStripWidth => grassStripWidth;
     public Rect RandomCardFace() => cardFaces.Length > 0 ? cardFaces[Random.Range(0, cardFaces.Length)] : new Rect(0f, 0f, 1f, 1f);
     public float DamageDistance => damageDistance;
 
@@ -89,59 +82,10 @@ public class ConveyorSystem : MonoBehaviour
 
     public void Register(ConveyorTile tile) => tiles.Add(tile);
     public void Unregister(ConveyorTile tile) => tiles.Remove(tile);
-    public void Unregister(ConveyorLine line) { lines.Remove(line); RebuildNetworksSoon(); }
+    public void Unregister(ConveyorLine line) => lines.Remove(line);
 
     public IReadOnlyList<ConveyorLine> Lines => lines;
     private readonly List<ConveyorLine> lines = new List<ConveyorLine>();
-    private bool networksDirty;
-
-    // Something was built, moved or removed: work out which lines are connected (at the end of this frame)
-    public void RebuildNetworksSoon() => networksDirty = true;
-
-    void LateUpdate()
-    {
-        if (networksDirty) RebuildNetworks();
-    }
-
-    // Lines that pass boxes to each other (directly or through a splitter/merger) form one network.
-    // The oldest line in a network keeps its lever and controls all of them.
-    public void RebuildNetworks()
-    {
-        networksDirty = false;
-        lines.RemoveAll(l => l == null);
-        var parent = new Dictionary<ConveyorLine, ConveyorLine>();
-        foreach (ConveyorLine l in lines) parent[l] = l;
-
-        ConveyorLine Find(ConveyorLine l)
-        {
-            while (parent[l] != l) l = parent[l] = parent[parent[l]];
-            return l;
-        }
-        void Union(ConveyorLine a, ConveyorLine b)
-        {
-            ConveyorLine ra = Find(a), rb = Find(b);
-            if (ra == rb) return;
-            if (ra.Id < rb.Id) parent[rb] = ra; else parent[ra] = rb;   // the oldest line becomes the root
-        }
-
-        foreach (ConveyorLine l in lines)
-        {
-            foreach (ConveyorTile t in l.Tiles)
-            {
-                for (int i = 0; i < 4; i++)
-                {
-                    Dir side = (Dir)i;
-                    bool outputs = t.Machine != null ? t.Machine.CanOutputTo(side) : t.OutSide == side;
-                    if (!outputs) continue;
-                    var next = FactoryGrid.Instance.GetOccupant(t.Cell + side.Offset()) as ConveyorTile;
-                    if (next != null && next.Line != null && parent.ContainsKey(next.Line) && next.AcceptsFrom(side.Opposite()))
-                        Union(l, next.Line);
-                }
-            }
-        }
-
-        foreach (ConveyorLine l in lines) l.ApplyNetwork(Find(l));
-    }
 
     // Centre-to-centre distance two queued boxes keep
     public float Spacing(float lengthA, float lengthB) => (lengthA + lengthB) * 0.5f + queueGap;
@@ -204,9 +148,8 @@ public class ConveyorSystem : MonoBehaviour
         var go = new GameObject("Conveyor line");
         go.transform.SetParent(transform, false);
         var line = go.AddComponent<ConveyorLine>();
-        line.Init(specs, leverPrefab);
+        line.Init(specs);
         lines.Add(line);
-        RebuildNetworks();
         return line;
     }
 

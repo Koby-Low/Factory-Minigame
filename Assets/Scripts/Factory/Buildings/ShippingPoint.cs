@@ -45,9 +45,7 @@ public class ShippingPoint : GridBuilding, IItemReceiver
         Earned += money;
 
         bool empty = box == null || box.ContentsToy == null;
-        string text = empty ? "EMPTY BOX! Customers are angry" : (money >= 0f ? $"+€{money:0.##}" : $"-€{-money:0.##}");
-        Color colour = empty || money < 0f ? new Color(1f, 0.3f, 0.25f) : money > 0f ? new Color(0.3f, 1f, 0.4f) : Color.white;
-        FloatingText.Spawn(text, transform.position + Vector3.up * 3.2f, colour);
+        if (empty) GameUI.Instance.Toast("An empty teacup! The customers are not amused.");
 
         // Good and reduced cups sound good going through; damaged toys, damaged cups and empty cups sound bad
         bool bad = empty || box.IsDamaged || box.ContentsQuality == ToyQuality.Damaged;

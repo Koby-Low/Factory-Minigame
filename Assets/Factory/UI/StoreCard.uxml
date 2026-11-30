@@ -1,0 +1,13 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement class="card">
+        <ui:Label name="card-count" text="" class="card__count" />
+        <ui:VisualElement name="card-image" class="card__image" />
+        <ui:VisualElement class="card__title-row">
+            <ui:Label name="card-name" text="Tool name" class="card__name" />
+            <ui:Label name="card-price" text="330 €" class="card__price" />
+        </ui:VisualElement>
+        <ui:VisualElement class="card__line" />
+        <ui:Label name="card-description" text="Here is the description of what the tool can do" class="card__description" />
+        <ui:Button name="card-buy" text="BUY" class="card__buy" />
+    </ui:VisualElement>
+</ui:UXML>

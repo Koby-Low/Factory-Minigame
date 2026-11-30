@@ -16,25 +16,6 @@ MonoBehaviour:
   prefab: {fileID: 7825203223565825784, guid: 6d7de858480404477b3417637800b400, type: 3}
   value: 10
   weight: 1
-  spawnWeight: 1
-  parts:
-  - name: Hat
-    bones: Hat,Hat Cap
-    canGoMissing: 0
-    screenRect:
-      serializedVersion: 2
-      x: 0.22
-      y: 0.08
-      width: 0.56
-      height: 0.55
-  - name: Band
-    bones: Band
-    canGoMissing: 1
-    screenRect:
-      serializedVersion: 2
-      x: 0.12
-      y: 0.68
-      width: 0.76
-      height: 0.16
   reducedTint: {r: 1.5, g: 1.15, b: 0.75, a: 1}
+  partThatGoesMissing: Band
   goldenMaterial: {fileID: 2100000, guid: 3a9161279431140d0b55edfd11408582, type: 2}

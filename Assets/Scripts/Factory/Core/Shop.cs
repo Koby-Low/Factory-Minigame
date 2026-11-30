@@ -23,6 +23,8 @@ public class ShopItem
     [Tooltip("Conveyors only: price of a tile with a bend.")]
     public float bendPrice = 0f;
     public GameObject prefab;
+    [Tooltip("The picture on its card in the store.")]
+    public Texture2D icon;
     [Tooltip("0 = in the store from the start. Higher stages unlock later, one stage at a time; items with the same stage unlock together.")]
     public int unlockStage;
     [Tooltip("How many times it can be bought. 0 = no limit.")]

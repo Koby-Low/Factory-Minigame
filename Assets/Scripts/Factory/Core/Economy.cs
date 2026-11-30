@@ -50,6 +50,29 @@ public class Economy : MonoBehaviour
 
     public event Action Changed;
     public event Action<int, int> LevelChanged;   // old level, new level
+    public event Action<float> Sold;              // a cup was sold for this much (can be negative)
+
+    // ---------- Stats for the end screen ----------
+    // The score is TotalEarned: all the money ever made by selling. The best score is saved between games.
+    public float Score => TotalEarned;
+    public static float HighScore => PlayerPrefs.GetFloat("HighScore", 0f);
+    public int CupsSold { get; private set; }
+    public int GoodSold { get; private set; }      // normal and golden toys
+    public int GoldenSold { get; private set; }
+    public int ReducedSold { get; private set; }
+    public int DamagedSold { get; private set; }   // a damaged toy, or a cup damaged on the belt
+    public int EmptySold { get; private set; }
+    public int BestLevel { get; private set; }
+    public float PlayTime => Time.time - startTime;
+
+    // Saves the score if it beats the best one; true if it did
+    public bool SaveHighScore()
+    {
+        if (Score <= HighScore) return false;
+        PlayerPrefs.SetFloat("HighScore", Score);
+        PlayerPrefs.Save();
+        return true;
+    }
 
     private readonly Queue<(float time, float amount)> recentSales = new Queue<(float, float)>();
     private float startTime;
@@ -60,6 +83,7 @@ public class Economy : MonoBehaviour
         Money = startingMoney;
         SatisfactionLevel = startLevel;
         SatisfactionMeter = startMeter;
+        BestLevel = SatisfactionLevel;
         startTime = Time.time;
     }
 
@@ -154,7 +178,22 @@ public class Economy : MonoBehaviour
         Evaluate(box, out float money, out float satisfaction);
         if (box != null && box.ContentsToy != null) Earn(money);
         ChangeSatisfaction(satisfaction);
+        Count(box);
+        Sold?.Invoke(money);
         return money;
+    }
+
+    private void Count(Box box)
+    {
+        CupsSold++;
+        if (box == null || box.ContentsToy == null) EmptySold++;
+        else if (box.IsDamaged || box.ContentsQuality == ToyQuality.Damaged) DamagedSold++;
+        else if (box.ContentsQuality == ToyQuality.Reduced) ReducedSold++;
+        else
+        {
+            GoodSold++;
+            if (box.ContentsQuality == ToyQuality.Golden) GoldenSold++;
+        }
     }
 
     // ---------- Customer satisfaction ----------
@@ -182,6 +221,7 @@ public class Economy : MonoBehaviour
             SatisfactionMeter = meterAfterLevelDown + SatisfactionMeter;
         }
 
+        BestLevel = Mathf.Max(BestLevel, SatisfactionLevel);
         if (SatisfactionLevel != oldLevel) LevelChanged?.Invoke(oldLevel, SatisfactionLevel);
         Changed?.Invoke();
     }
