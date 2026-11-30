@@ -1,0 +1,10 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement class="upgrade-row">
+        <ui:VisualElement class="upgrade-row__text">
+            <ui:Label name="upgrade-name" text="Conveyor belts: Belt speed" class="upgrade-row__name" />
+            <ui:Label name="upgrade-effect" text="1.0 m/s  →  1.3 m/s" class="upgrade-row__effect" />
+            <ui:Label name="upgrade-level" text="Level 0/8" class="upgrade-row__level" />
+        </ui:VisualElement>
+        <ui:Button name="upgrade-buy" text="30 €" class="small-button" />
+    </ui:VisualElement>
+</ui:UXML>

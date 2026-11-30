@@ -1,0 +1,13 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="Wonderland.uss" />
+    <ui:VisualElement class="overlay" style="background-color: rgba(0, 0, 0, 0); align-items: flex-start; padding-left: 140px;">
+        <ui:VisualElement class="panel" style="align-items: center;">
+            <ui:Label text="Wonderland Toy Factory" class="title" />
+            <ui:Label text="Pour top hats, fill teacups and keep the customers smiling." class="subtitle" />
+            <ui:Button name="start-button" text="Start" class="menu-button" />
+            <ui:Button name="credits-button" text="Credits" class="menu-button" />
+            <ui:Button name="quit-button" text="Quit" class="menu-button" />
+            <ui:Label name="high-score-label" text="" class="subtitle" style="margin-top: 16px;" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
