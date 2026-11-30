@@ -10,6 +10,8 @@ public class FactoryChute : GridBuilding
     [SerializeField] private List<ToyDefinition> toys = new List<ToyDefinition>();
     [Tooltip("Seconds between toys before upgrades.")]
     [SerializeField] private float baseInterval = 6f;
+    [Tooltip("Seconds between toys with every Toy speed upgrade (faster than a non-upgraded belt can take the cups away).")]
+    [SerializeField] private float fastestInterval = 0.4f;
     [Range(0f, 1f)] [SerializeField] private float goldenChance = 0.03f;
     [Range(0f, 1f)] [SerializeField] private float damagedChance = 0.07f;
     [Range(0f, 1f)] [SerializeField] private float reducedChance = 0.12f;
@@ -40,13 +42,17 @@ public class FactoryChute : GridBuilding
     private Quaternion modelRestRotation;
     private Coroutine pouring;
 
-    private float Interval => baseInterval * Mathf.Pow(0.85f, UpgradeLevel(0));
+    private const int SpeedLevels = 10;
+    private float Interval => IntervalAt(UpgradeLevel(0));
+    private float IntervalAt(int level) => Upgrade.Curve(baseInterval, fastestInterval, level, SpeedLevels);
+    // How fast the pour and the toy's way out play (1 = normal; smaller when it's upgraded to make toys quickly)
+    public float Tempo => Mathf.Clamp(Interval / 1.6f, 0.25f, 1f);
 
     public override string GroupName => "Toy chutes";
 
     protected override List<Upgrade> CreateUpgrades() => new List<Upgrade>
     {
-        new Upgrade("Toy speed", 10, 40f, 1.7f, level => $"a toy every {baseInterval * Mathf.Pow(0.85f, level):0.0} s"),
+        new Upgrade("Toy speed", SpeedLevels, 40f, 1.7f, level => $"a toy every {IntervalAt(level):0.0#} s"),
     };
 
     public override string Status
@@ -144,6 +150,7 @@ public class FactoryChute : GridBuilding
     // The teapot lifts, tips forward while the toy comes out of the spout, and settles back down
     public void PlayPour()
     {
+        FactoryAudio.Play(FactoryAudio.Sound.HatSpawn, spout != null ? spout.position : transform.position);
         if (pourModel == null) return;
         if (pouring != null) StopCoroutine(pouring);
         pouring = StartCoroutine(Pour());
@@ -151,7 +158,7 @@ public class FactoryChute : GridBuilding
 
     private System.Collections.IEnumerator Pour()
     {
-        const float rise = 0.3f, hold = 0.55f, settle = 0.45f;
+        float rise = 0.3f * Tempo, hold = 0.55f * Tempo, settle = 0.45f * Tempo;
         Vector3 fromPosition = pourModel.localPosition;
         Quaternion fromRotation = pourModel.localRotation;
         Vector3 upPosition = modelRestPosition + Vector3.up * pourLift;
@@ -197,7 +204,7 @@ public class FactoryChute : GridBuilding
         if (go != null)
         {
             PlayPour();
-            SpoutLaunch.ToLanding(go, spout, bin + Vector3.up * 0.3f + Random.insideUnitSphere * 0.12f);
+            SpoutLaunch.ToLanding(go, spout, bin + Vector3.up * 0.3f + Random.insideUnitSphere * 0.12f, Tempo);
         }
         return go;
     }

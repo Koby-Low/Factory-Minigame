@@ -20,6 +20,7 @@ public class MachineHouse : MonoBehaviour
     private Vector3[] outward;    // each door's side, in the machine's own space
     private float[] swing;        // +1 or -1: the way that turns the door outwards
     private float[] openAmount;   // 0 = closed, 1 = open
+    private bool[] isOpen;        // what each door was last told (a sound when it changes)
     private Vector3 floatRest;
 
     void Awake()
@@ -31,6 +32,7 @@ public class MachineHouse : MonoBehaviour
         outward = new Vector3[n];
         swing = new float[n];
         openAmount = new float[n];
+        isOpen = new bool[n];
         for (int i = 0; i < n; i++)
         {
             Transform door = doors[i];
@@ -60,6 +62,12 @@ public class MachineHouse : MonoBehaviour
             Transform door = doors[i];
             if (door == null) continue;
             bool open = ShouldOpen(tile, SideOf(i));
+            if (open != isOpen[i])
+            {
+                isOpen[i] = open;
+                Renderer r = door.GetComponent<Renderer>();
+                FactoryAudio.Play(open ? FactoryAudio.Sound.DoorOpen : FactoryAudio.Sound.DoorClose, r != null ? r.bounds.center : door.position);
+            }
             openAmount[i] = Mathf.MoveTowards(openAmount[i], open ? 1f : 0f, rate * Time.deltaTime);
             float t = openAmount[i];
             float eased = t * t * (3f - 2f * t);

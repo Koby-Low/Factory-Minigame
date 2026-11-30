@@ -321,6 +321,7 @@ MonoBehaviour:
   displayName: Automatic boxer
   boxPrefab: {fileID: 8668180429133044492, guid: 374f40a90e7a3465eae083508be08bf1, type: 3}
   baseBoxTime: 3
+  fastestBoxTime: 0.1
   saucerHeight: 0.1
   flightTime: 0.7
   flightHeight: 1.6

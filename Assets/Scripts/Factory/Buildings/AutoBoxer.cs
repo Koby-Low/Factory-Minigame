@@ -10,6 +10,8 @@ public class AutoBoxer : GridBuilding
     [SerializeField] private Box boxPrefab;
     [Tooltip("Seconds before a new teacup appears on the saucer, before upgrades.")]
     [SerializeField] private float baseBoxTime = 3f;
+    [Tooltip("Seconds before a new teacup appears, with every Boxing speed upgrade.")]
+    [SerializeField] private float fastestBoxTime = 0.1f;
     [Tooltip("Height of the saucer top, where the cup stands.")]
     [SerializeField] private float saucerHeight = 0.1f;
     [SerializeField] private float flightTime = 0.7f;
@@ -25,7 +27,11 @@ public class AutoBoxer : GridBuilding
     // Toys that were lying in the bin when the boxer was placed: they go into cups first
     private readonly Queue<(ToyDefinition toy, ToyQuality quality)> pending = new Queue<(ToyDefinition, ToyQuality)>();
 
-    private float BoxTime => baseBoxTime * Mathf.Pow(0.8f, UpgradeLevel(0));
+    private const int SpeedLevels = 6;
+    private float BoxTime => BoxTimeAt(UpgradeLevel(0));
+    private float BoxTimeAt(int level) => Upgrade.Curve(baseBoxTime, fastestBoxTime, level, SpeedLevels);
+    // The filled cup flies faster when the boxer is upgraded, so it keeps up
+    private float FlightTime => flightTime * Mathf.Clamp(BoxTime / baseBoxTime, 0.35f, 1f);
 
     // The teapot may send a hat
     public bool CanTake => cup != null && !cup.IsFilled && !cup.IsCatching && !hatOnTheWay && pending.Count == 0;
@@ -34,7 +40,7 @@ public class AutoBoxer : GridBuilding
 
     protected override List<Upgrade> CreateUpgrades() => new List<Upgrade>
     {
-        new Upgrade("Boxing speed", 6, 120f, 1.7f, level => $"a new teacup every {baseBoxTime * Mathf.Pow(0.8f, level):0.0} s"),
+        new Upgrade("Boxing speed", SpeedLevels, 120f, 1.7f, level => $"a new teacup {BoxTimeAt(level):0.0#} s after the last one leaves"),
     };
 
     public override string Status
@@ -97,7 +103,7 @@ public class AutoBoxer : GridBuilding
             }
             else if (Chute != null) { Destroy(arrived); Chute.SpawnToy(toy, quality); }   // the cup went away: back out of the spout
             else Destroy(arrived);
-        });
+        }, chute.Tempo);
     }
 
     // Moves it onto another teapot's bin, facing a new way
@@ -197,10 +203,11 @@ public class AutoBoxer : GridBuilding
         Vector3 start = flying.transform.position;
         Quaternion startRotation = flying.transform.rotation;
         Quaternion endRotation = Quaternion.LookRotation(Facing.ToVector3(), Vector3.up);
-        for (float time = 0f; time < flightTime; time += Time.deltaTime)
+        float duration = FlightTime;
+        for (float time = 0f; time < duration; time += Time.deltaTime)
         {
             if (flying == null) yield break;
-            float t = time / flightTime;
+            float t = time / duration;
             Vector3 end = tile != null ? tile.EdgePoint(entry) + Facing.ToVector3() * (item.Length * 0.5f) : start;
             Vector3 p = Vector3.Lerp(start, end, t) + Vector3.up * (Mathf.Sin(t * Mathf.PI) * flightHeight);
             flying.transform.SetPositionAndRotation(p, Quaternion.Slerp(startRotation, endRotation, t) * Quaternion.Euler(0f, 360f * t, 0f));

@@ -52,10 +52,11 @@ MonoBehaviour:
   spiralTop: 0.1
   spinSpeed: 100
   hopHeight: 0.5
-  hopOnStart: 0.02
-  hopOnEnd: 0.3
-  hopOffStart: 0.7
-  hopOffEnd: 0.98
+  scanTime: 1.5
+  hopOnStart: -1.7
+  hopOnEnd: -0.3
+  hopOffStart: 0.3
+  hopOffEnd: 1.2
 --- !u!65 &633362433176321099
 BoxCollider:
   m_ObjectHideFlags: 0

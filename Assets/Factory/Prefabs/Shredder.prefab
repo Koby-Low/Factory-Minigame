@@ -231,6 +231,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ShredderMachine
   displayName: Shredder
   baseShredTime: 1.5
+  fastestShredTime: 0.1
   capacity: 2
 --- !u!65 &8678298065930472786
 BoxCollider:

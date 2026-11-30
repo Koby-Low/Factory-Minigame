@@ -21,6 +21,7 @@ public static class FactoryBlockoutBuilder
     const string ModelDir = Root + "/Models/Wonderland";
     const string TexDir = Root + "/Textures";
     const string CardDir = TexDir + "/Playing Cards";
+    const string AudioDir = Root + "/Audio";   // the sounds (footsteps cut from the walking clip are in Footsteps)
     const string ScenePath = "Assets/Scenes/FactoryBlockout.unity";
     const string SampleScenePath = "Assets/Scenes/SampleScene.unity";
     const string TeddyPrefabPath = "Assets/Prefabs/Teddy-Bear.prefab";
@@ -130,6 +131,10 @@ public static class FactoryBlockoutBuilder
         for (int i = 0; i < cardFaces.Length; i++) faceList.GetArrayElementAtIndex(i).rectValue = cardFaces[i];
         faces.ApplyModifiedPropertiesWithoutUndo();
         Set(factory.AddComponent<MagicFx>(), "sparkleMaterial", sparkle);
+        var audio = factory.AddComponent<FactoryAudio>();
+        foreach (var (field, file) in new[] { ("ambient", "ambientSounds"), ("card", "playingcard"), ("doorOpen", "doorOpen"), ("doorClose", "doorClose"),
+                                              ("cupBreak", "cupBreak"), ("mirrorGood", "mirrorGood"), ("mirrorBad", "mirrorBad"), ("hatSpawn", "hatSpawn") })
+            Set(audio, field, AudioClipAt($"{AudioDir}/{file}.mp3"));
         Set(conveyors, "leverPrefab", AssetDatabase.LoadAssetAtPath<GameObject>(PrefabDir + "/Conveyor Lever.prefab").GetComponent<ConveyorLever>());
         var build = factory.AddComponent<BuildController>();
         Set(build, "ghostValid", ghostOk);
@@ -167,7 +172,7 @@ public static class FactoryBlockoutBuilder
         cam.farClipPlane = 300f;
         cam.clearFlags = CameraClearFlags.SolidColor;
         cam.backgroundColor = new Color(0.12f, 0.12f, 0.14f);
-        camGo.AddComponent<AudioListener>();
+        // (no AudioListener on the camera: FactoryAudio puts the listener at the player)
         var factoryCam = camGo.AddComponent<FactoryCamera>();
         Set(build, "cam", cam);
 
@@ -178,6 +183,19 @@ public static class FactoryBlockoutBuilder
             player.transform.position = new Vector3(7.5f * Cell, 0.05f, 5.5f * Cell);
             player.transform.rotation = Quaternion.identity;
             Set(factoryCam, "target", player.transform);
+            Set(audio, "listenerTarget", player.transform);
+            // A footstep each time a foot comes down: the steps cut from the walking clip
+            var feet = player.GetComponent<FootstepAudio>();
+            if (feet == null) feet = player.AddComponent<FootstepAudio>();
+            var steps = new List<AudioClip>();
+            foreach (string guid in AssetDatabase.FindAssets("t:AudioClip", new[] { AudioDir + "/Footsteps" }))
+                steps.Add(AssetDatabase.LoadAssetAtPath<AudioClip>(AssetDatabase.GUIDToAssetPath(guid)));
+            steps.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
+            var so = new SerializedObject(feet);
+            var list = so.FindProperty("steps");
+            list.arraySize = steps.Count;
+            for (int i = 0; i < steps.Count; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = steps[i];
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         EditorSceneManager.SaveScene(scene, ScenePath);
@@ -839,6 +857,7 @@ public static class FactoryBlockoutBuilder
         so.FindProperty("timeBeforeDisappear").floatValue = 0.5f;
         so.FindProperty("spiralMarkMaterial").objectReferenceValue = SpiralMarkMaterial();
         so.FindProperty("spiralMarkSize").floatValue = 1.7f;   // a ring of it shows round the cup's rim
+        so.FindProperty("showTags").boolValue = false;          // no coloured tags on the cups: just the spiral
         var wallList = so.FindProperty("wallColliders");
         wallList.arraySize = walls.Count;
         for (int i = 0; i < walls.Count; i++) wallList.GetArrayElementAtIndex(i).objectReferenceValue = walls[i];
@@ -1343,7 +1362,7 @@ public static class FactoryBlockoutBuilder
             ("merger", "Merger", "Goes on a straight belt. Takes boxes in from the back, left and right and sends them out of the front.", PlaceKind.OnConveyor, 60f, 0f, merger, 1, 0),
             ("shipping", "Shipping point", "The looking-glass: teacups a belt brings here go through it and are sold.", PlaceKind.Building, 150f, 0f, shipping, 2, 0),
             ("splitter", "Splitter", "The Cheshire Cat's house. Goes on a straight belt and sends teacups out of the front, left and right in turns.", PlaceKind.OnConveyor, 60f, 0f, splitter, 2, 0),
-            ("scanner", "Scanner", "Goes on a straight belt. Stamps every box with its toy's quality. Doesn't sort.", PlaceKind.OnConveyor, 300f, 0f, scanner, 3, 0),
+            ("scanner", "Scanner", "Goes on a straight belt. Each teacup spins on it for 1.5 s while it's stamped with its toy's quality, however fast the belt is: busy lines need a splitter and more scanners. Doesn't sort.", PlaceKind.OnConveyor, 300f, 0f, scanner, 3, 0),
             ("sorter", "Sorter", "Goes on a straight belt. Sends boxes to its exits by their stamp; click it to choose per exit.", PlaceKind.OnConveyor, 500f, 0f, sorter, 4, 0),
             ("shredder", "Shredder", "Destroys what it gets: no money, no effect on satisfaction. Works by itself when a belt feeds it.", PlaceKind.Building, 600f, 0f, shredder, 5, 0),
             ("expansion", "Factory expansion", "Opens up the second hall.", PlaceKind.Expansion, 3000f, 0f, null, 6, 1),
@@ -1439,6 +1458,26 @@ public static class FactoryBlockoutBuilder
     }
 
     // ---------- Helpers ----------
+
+    // A sound from Assets/Factory/Audio (long ones stream instead of sitting in memory)
+    static AudioClip AudioClipAt(string path)
+    {
+        var importer = AssetImporter.GetAtPath(path) as AudioImporter;
+        if (importer == null) { Debug.LogWarning($"FactoryBlockoutBuilder: no sound at {path}"); return null; }
+        var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+        if (clip != null && clip.length > 6f)
+        {
+            AudioImporterSampleSettings settings = importer.defaultSampleSettings;
+            if (settings.loadType != AudioClipLoadType.Streaming)
+            {
+                settings.loadType = AudioClipLoadType.Streaming;
+                importer.defaultSampleSettings = settings;
+                importer.SaveAndReimport();
+                clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+            }
+        }
+        return clip;
+    }
 
     static Material Mat(string name, Color colour, bool transparent = false, float smoothness = 0.2f, float metallic = 0f)
     {

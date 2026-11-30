@@ -13,29 +13,31 @@ public class SpoutLaunch : MonoBehaviour
     private const float GrowTime = 0.4f;
 
     private Transform spout;
+    private float tempo = 1f;   // < 1 plays it faster (an upgraded teapot)
     private Vector3 fullScale;
     private Rigidbody[] bodies;
     private Collider[] colliders;
 
     // Out of the spout, then falls by itself so it lands at landAt
-    public static void ToLanding(GameObject toy, Transform spout, Vector3 landAt)
+    public static void ToLanding(GameObject toy, Transform spout, Vector3 landAt, float tempo = 1f)
     {
-        var launch = Begin(toy, spout);
+        var launch = Begin(toy, spout, tempo);
         launch.StartCoroutine(launch.RunToLanding(landAt));
     }
 
     // Out of the spout, then along an arc into target() (followed every frame, in case it moves). onArrive gets the
     // toy at full size, still without physics.
-    public static void IntoTarget(GameObject toy, Transform spout, Func<Vector3> target, Action<GameObject> onArrive)
+    public static void IntoTarget(GameObject toy, Transform spout, Func<Vector3> target, Action<GameObject> onArrive, float tempo = 1f)
     {
-        var launch = Begin(toy, spout);
+        var launch = Begin(toy, spout, tempo);
         launch.StartCoroutine(launch.RunIntoTarget(target, onArrive));
     }
 
-    private static SpoutLaunch Begin(GameObject toy, Transform spout)
+    private static SpoutLaunch Begin(GameObject toy, Transform spout, float tempo)
     {
         var launch = toy.AddComponent<SpoutLaunch>();
         launch.spout = spout;
+        launch.tempo = Mathf.Max(0.05f, tempo);
         launch.fullScale = toy.transform.localScale;
         launch.bodies = toy.GetComponentsInChildren<Rigidbody>();
         launch.colliders = toy.GetComponentsInChildren<Collider>();
@@ -64,10 +66,11 @@ public class SpoutLaunch : MonoBehaviour
 
     private IEnumerator Emerge()
     {
-        for (float time = 0f; time < EmergeTime; time += Time.deltaTime)
+        float emerge = EmergeTime * tempo;
+        for (float time = 0f; time < emerge; time += Time.deltaTime)
         {
             if (spout == null) yield break;
-            float t = time / EmergeTime;
+            float t = time / emerge;
             PlaceInSpout(t * t * (3f - 2f * t));
             yield return null;
         }
@@ -80,7 +83,7 @@ public class SpoutLaunch : MonoBehaviour
         yield return Emerge();
 
         // Throw it so it lands at landAt after a short flight
-        const float flight = 0.75f;
+        float flight = 0.75f * tempo;
         Vector3 start = transform.position;
         Vector3 velocity = (landAt - start - 0.5f * Physics.gravity * flight * flight) / flight;
         SetPhysics(true);
@@ -92,9 +95,10 @@ public class SpoutLaunch : MonoBehaviour
         }
 
         // Grow to full size in the air
-        for (float time = 0f; time < GrowTime; time += Time.deltaTime)
+        float grow = GrowTime * tempo;
+        for (float time = 0f; time < grow; time += Time.deltaTime)
         {
-            float t = time / GrowTime;
+            float t = time / grow;
             transform.localScale = fullScale * Mathf.Lerp(OutScale, 1f, t * t * (3f - 2f * t));
             yield return null;
         }
@@ -106,7 +110,7 @@ public class SpoutLaunch : MonoBehaviour
     {
         yield return Emerge();
 
-        const float flight = 0.55f;
+        float flight = 0.55f * tempo;
         Vector3 start = transform.position;
         Quaternion startRotation = transform.rotation;
         Quaternion upright = Quaternion.LookRotation(Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized, Vector3.up);

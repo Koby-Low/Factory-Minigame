@@ -14,6 +14,8 @@ public class ConveyorSystem : MonoBehaviour
     [Range(0.3f, 1f)] [SerializeField] private float beltWidth = 0.75f;
     [Tooltip("Belt speed before upgrades, in metres per second.")]
     [SerializeField] private float baseSpeed = 1f;
+    [Tooltip("Belt speed with every Belt speed upgrade, in metres per second.")]
+    [SerializeField] private float maxSpeed = 6f;
     [Tooltip("Gap left between queued boxes, in metres. Small = queued boxes nearly touch.")]
     [SerializeField] private float queueGap = 0.05f;
 
@@ -54,6 +56,7 @@ public class ConveyorSystem : MonoBehaviour
     public float BeltHeight => beltHeight;
     public float BeltWidth => beltWidth;
     public float BaseSpeed => baseSpeed;
+    public float MaxSpeed => maxSpeed;
     public float CardWidth => FactoryGrid.Instance.CellSize * cardWidth;
     public float CardLength => CardWidth * cardAspect;
     public float CardGap => cardGap;

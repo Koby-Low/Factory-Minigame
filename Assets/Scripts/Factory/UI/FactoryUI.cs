@@ -152,8 +152,9 @@ public class FactoryUI : MonoBehaviour
             var turnRow = new VisualElement();
             turnRow.style.flexDirection = FlexDirection.Row;
             turnRow.style.marginTop = 3;
-            var left = MakeButton("\u00AB Turn left", () => BuildController.Instance.TryRotate(turnable, clockwise: false));
-            var right = MakeButton("Turn right \u00BB", () => BuildController.Instance.TryRotate(turnable, clockwise: true));
+            // Swapped on purpose: playing, "left" turned the wrong way round
+            var left = MakeButton("\u00AB Turn left", () => BuildController.Instance.TryRotate(turnable, clockwise: true));
+            var right = MakeButton("Turn right \u00BB", () => BuildController.Instance.TryRotate(turnable, clockwise: false));
             left.style.flexGrow = right.style.flexGrow = 1;
             left.style.marginRight = 3;
             turnRow.Add(left);

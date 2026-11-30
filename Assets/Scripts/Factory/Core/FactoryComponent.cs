@@ -24,6 +24,11 @@ public class Upgrade
     }
 
     public bool IsMaxed => Level >= MaxLevel;
+
+    // A value that goes from atStart (level 0) to atMax (the last level), by the same factor every level.
+    // Used for the speed upgrades, so the last levels make things extremely fast.
+    public static float Curve(float atStart, float atMax, int level, int maxLevel) =>
+        atStart * Mathf.Pow(atMax / atStart, Mathf.Clamp01(level / (float)Mathf.Max(1, maxLevel)));
     public float Cost => Mathf.Round(BaseCost * Mathf.Pow(CostGrowth, Level));
 
     public bool TryBuy()

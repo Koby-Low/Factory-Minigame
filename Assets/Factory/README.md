@@ -50,6 +50,14 @@ Rebuild prefabs + scene: **Tools > Toy Factory > Build Blockout (Prefabs + Scene
 
 Most numbers (prices, chances, speeds, satisfaction amounts) are in the Inspector on these components.
 
+**Speed upgrades** go from the starting value to an extremely fast last level, by the same factor every level
+(`Upgrade.Curve`): belts 1 to 6 m/s (8 levels), teapot a hat every 6 s to every 0.4 s (10), automatic boxer a new
+cup after 3 s to 0.1 s (6), shredder 1.5 s to 0.1 s per item (5). A maxed teapot makes hats faster than a basic belt
+can take the cups away, so it waits (its boxer has no cup ready). The pour and the hat's and cup's flights speed up
+with the upgrades. The scanner has no upgrade: every cup spends 1.5 s on its spiral whatever the belt speed, so a
+busy line needs a splitter and several scanners. Measured with a maxed teapot and boxer: 0.67 cups/s on a basic belt,
+2.17 on a maxed belt, 0.53 through one scanner.
+
 ## Adding a toy type
 
 1. Make a toy prefab tagged **Toy** with a `Toy` component.
@@ -74,14 +82,34 @@ same name is picked up by running the builder again.
     gold rim and hour marks on the round flat patch facing +Z). The face looks out of the front, where the cups leave.
     Its real hands start at six o'clock (tea time) and the minute hand ticks on one minute for every cup.
 - **Scanner**: a hypnotising purple spiral (a low domed disc, `Hypno Spiral`) floating just above the cards and always
-  turning. Each cup hops onto it, spins round once while it's stamped, and hops down onto the cards on the far side
-  (driven by how far along the tile the cup is, so queues and stopped belts still work). A cup whose toy is stamped
-  reduced or damaged gets a flat turning spiral under it (`Spiral Mark`: orange for reduced, red for damaged).
-- **Shipping point**: the looking-glass, a gold mirror 3 m tall. It turns to face the next cup coming in, and each cup
-  glides into the glass, shrinks and is gone with a sparkle (the glass lights up). The exported glass faced backwards
+  turning. Each cup hops onto it (starting on the belt before it), spins round once while it's stamped, and hops down
+  onto the cards on the far side (driven by how far along the belt the cup is, so queues and stopped belts still work).
+  A cup whose toy is stamped reduced or damaged gets a flat turning spiral under it (`Spiral Mark`: orange for reduced,
+  red for damaged). Teacups show no other stamp or damage tags (`Box.showTags` off).
+- **Shipping point**: the looking-glass, a gold mirror 3 m tall. It turns to face the next cup coming in, and over the last
+  1.5 m of belt each cup glides into the glass, shrinks and is gone with a sparkle (the glass lights up). The exported glass faced backwards
   without UVs; the builder saves a turned-round copy with flat UVs and gives it the misty `Looking Glass` texture.
 
 The grass and moss textures (Grass001, Moss004) are in `Textures/Grass` and `Textures/Moss`.
+
+## Sounds
+
+The sounds are in `Assets/Factory/Audio` (copied from `Game Frameworks/Audio`). `FactoryAudio` on the Factory object
+plays them; the builder fills in its clips.
+
+| Sound | When |
+| --- | --- |
+| `ambientSounds` | Loops quietly in the background |
+| `playingcard` | One sound for all belts (not one per card), once each time a whole card has come up: a card length plus the gap (2.5 m) at the belt speed, so every 2.5 s at 1 m/s and every 0.42 s at 6 m/s, a little higher when faster; silent when every belt is stopped |
+| `doorOpen` / `doorClose` | A splitter or merger door starts to open or close |
+| `cupBreak` | A cup gets damaged on the belt (`Box.MarkDamaged`) |
+| `mirrorGood` / `mirrorBad` | A cup goes into the looking-glass: good, golden and reduced toys sound good; damaged toys, damaged cups and empty cups sound bad |
+| `hatSpawn` | A hat comes out of the teapot's spout (with the pour) |
+| `Footsteps/Footstep 01-11` | The 11 steps cut from `walking.mp3`, one per footfall |
+
+`FootstepAudio` on the player plays a random step each time a foot comes down. It watches the humanoid's foot bones,
+so the steps keep in time with the walk and sprint animations. The audio listener sits at the player (facing the way
+the camera looks), not on the camera high above, so nearby sounds are loudest.
 
 ## Unlocks (hidden from the player)
 

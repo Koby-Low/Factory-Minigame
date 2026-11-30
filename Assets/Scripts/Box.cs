@@ -67,6 +67,8 @@ public class Box : MonoBehaviour
     [SerializeField] private Transform contentsAnchor;
     [Tooltip("Moves the stamp and damage markers (e.g. to the rim of a cup, so they don't cover what's inside).")]
     [SerializeField] private Vector3 markerOffset;
+    [Tooltip("Show the coloured stamp tag and the red damage tag on top (off for the teacups: they only get the spiral).")]
+    [SerializeField] private bool showTags = true;
     [Tooltip("A flat spiral that turns under the box once a scanner finds its toy reduced or damaged (tinted per stamp).")]
     [SerializeField] private Material spiralMarkMaterial;
     [SerializeField] private float spiralMarkSize = 1.3f;
@@ -277,6 +279,7 @@ public class Box : MonoBehaviour
     {
         if (IsDamaged) return;
         IsDamaged = true;
+        FactoryAudio.Play(FactoryAudio.Sound.CupBreak, transform.position);
         RefreshLook();
     }
 
@@ -314,7 +317,7 @@ public class Box : MonoBehaviour
             }
         }
 
-        if (Stamp != BoxStamp.None)
+        if (Stamp != BoxStamp.None && showTags)
         {
             if (stampMarker == null) stampMarker = MakeMarker("Stamp", new Vector3(0.45f, 0.04f, 0.45f), new Vector3(0f, 0f, 0f));
             Color stampColour = Stamp == BoxStamp.Good ? new Color(0.2f, 0.85f, 0.3f)
@@ -333,7 +336,7 @@ public class Box : MonoBehaviour
             SetMarkerColour(spiralMark, Stamp == BoxStamp.Damaged ? new Color(1f, 0.15f, 0.25f, 0.95f) : new Color(1f, 0.6f, 0.12f, 0.95f));
         }
 
-        if (IsDamaged && damageMarker == null)
+        if (IsDamaged && damageMarker == null && showTags)
         {
             damageMarker = MakeMarker("Damage", new Vector3(0.2f, 0.12f, 0.6f), new Vector3(0.4f, 0f, 0f));
             damageMarker.transform.localRotation = Quaternion.Euler(0f, 35f, 0f);

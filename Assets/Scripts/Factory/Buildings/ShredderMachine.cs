@@ -7,6 +7,8 @@ using UnityEngine;
 public class ShredderMachine : GridBuilding, IItemReceiver
 {
     [SerializeField] private float baseShredTime = 1.5f;
+    [Tooltip("Seconds per item with every Shred speed upgrade.")]
+    [SerializeField] private float fastestShredTime = 0.1f;
     [Tooltip("How many boxes can wait inside.")]
     [SerializeField] private int capacity = 2;
 
@@ -15,13 +17,15 @@ public class ShredderMachine : GridBuilding, IItemReceiver
     private readonly Queue<GameObject> queue = new Queue<GameObject>();
     private bool busy;
 
-    private float ShredTime => baseShredTime * Mathf.Pow(0.8f, UpgradeLevel(0));
+    private const int SpeedLevels = 5;
+    private float ShredTime => ShredTimeAt(UpgradeLevel(0));
+    private float ShredTimeAt(int level) => Upgrade.Curve(baseShredTime, fastestShredTime, level, SpeedLevels);
 
     public override string GroupName => "Shredders";
 
     protected override List<Upgrade> CreateUpgrades() => new List<Upgrade>
     {
-        new Upgrade("Shred speed", 5, 150f, 1.8f, level => $"{baseShredTime * Mathf.Pow(0.8f, level):0.00} s per item"),
+        new Upgrade("Shred speed", SpeedLevels, 150f, 1.8f, level => $"{ShredTimeAt(level):0.00} s per item"),
     };
 
     public override string Status

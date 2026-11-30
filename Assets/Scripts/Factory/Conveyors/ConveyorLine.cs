@@ -20,13 +20,15 @@ public class ConveyorLine : FactoryComponent
     private bool ownRunning = true;
 
     public bool Running => NetworkRoot != null && NetworkRoot != this ? NetworkRoot.Running : ownRunning;
-    public float Speed => Running ? ConveyorSystem.Instance.BaseSpeed * (1f + 0.2f * UpgradeLevel(0)) : 0f;
+    public float Speed => Running ? SpeedAt(UpgradeLevel(0)) : 0f;
+    private const int SpeedLevels = 8;
+    private static float SpeedAt(int level) => Upgrade.Curve(ConveyorSystem.Instance.BaseSpeed, ConveyorSystem.Instance.MaxSpeed, level, SpeedLevels);
 
     public override string GroupName => "Conveyor belts";
 
     protected override List<Upgrade> CreateUpgrades() => new List<Upgrade>
     {
-        new Upgrade("Belt speed", 8, 30f, 1.6f, level => $"{ConveyorSystem.Instance.BaseSpeed * (1f + 0.2f * level):0.0} m/s"),
+        new Upgrade("Belt speed", SpeedLevels, 30f, 1.6f, level => $"{SpeedAt(level):0.0} m/s"),
     };
 
     public override string Status
