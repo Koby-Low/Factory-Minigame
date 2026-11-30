@@ -2,8 +2,9 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-// Destroys boxes and toys: no money, no effect on customer satisfaction.
-// Manual: click it while carrying something. Once a conveyor ends at it, it shreds what the belt brings.
+// Destroys teacups and toys: no money, no effect on customer satisfaction.
+// Three ways in: click it while carrying something, drop something into the trigger on top of it (OnTriggerEnter),
+// or end a conveyor at it, so it shreds what the belt brings.
 public class ShredderMachine : GridBuilding, IItemReceiver
 {
     [SerializeField] private float baseShredTime = 1.5f;
@@ -39,7 +40,7 @@ public class ShredderMachine : GridBuilding, IItemReceiver
                 if (FactoryGrid.Instance.GetOccupant(Cell + side.Offset()) is ConveyorTile t
                     && (t.Machine != null ? t.Machine.CanOutputTo(side.Opposite()) : t.OutSide == side.Opposite())) fed = true;
             }
-            return (fed ? "Automatic: a conveyor feeds it" : "Manual: click it while carrying something") + $"\nShredded: {Shredded}";
+            return (fed ? "Automatic: a conveyor feeds it" : "Manual: drop something in, or click it while carrying something") + $"\nShredded: {Shredded}";
         }
     }
 
@@ -48,6 +49,20 @@ public class ShredderMachine : GridBuilding, IItemReceiver
     public bool CanReceive(ConveyorItem item, Dir fromSide) => queue.Count < capacity;
 
     public void Receive(ConveyorItem item) => Feed(item.gameObject);
+
+    // ---------- Dropped in ----------
+
+    // Something falls into the trigger on top (not while the player still carries it)
+    void OnTriggerEnter(Collider other)
+    {
+        GameObject thing = null;
+        Toy toy = other.GetComponentInParent<Toy>();
+        Box box = other.GetComponentInParent<Box>();
+        if (toy != null) thing = toy.gameObject;
+        else if (box != null && !box.Locked) thing = box.gameObject;
+        if (thing == null || thing == PlayerHands.HeldObject || queue.Contains(thing)) return;
+        Feed(thing);
+    }
 
     // ---------- By hand ----------
 
