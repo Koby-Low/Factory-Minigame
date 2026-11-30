@@ -6,7 +6,10 @@ hypnotising scanner and the sorter to the looking-glass, where they're sold. Gro
 keep the customers happy: discounted hats must be stamped, damaged and empty cups make them unhappy.
 
 Scenes (in Build Settings order): `Assets/Scenes/MainMenu.unity`, `Credits.unity`, `Game.unity`.
-Start from **MainMenu**. The game is endless: Pause > **End game** shows the score and stats.
+The game starts in **MainMenu** (Start, Credits, Quit). Pressing Play in the editor also starts there, whichever scene
+is open (`Scripts/Editor/StartFromMainMenu.cs`). A game begins with a short How to play screen (the goal and the
+controls) and waits until you click Start. The game is endless: Pause > **End game** shows the score and stats, then
+**Back to main menu**; quitting the game is done from the main menu.
 
 ## Controls
 

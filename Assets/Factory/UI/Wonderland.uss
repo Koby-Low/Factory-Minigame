@@ -402,6 +402,49 @@
     margin-left: 6px;
 }
 
+.menu-note {
+    font-size: 18px;
+    color: var(--purple-dark);
+    margin-top: -2px;
+    margin-bottom: 8px;
+}
+
+/* ---------- How to play (when the game starts) ---------- */
+
+.intro-panel {
+    width: 1100px;
+    padding-top: 40px;
+}
+
+.intro-panel .title {
+    font-size: 48px;
+    white-space: normal;
+}
+
+.intro-panel .menu-button {
+    align-self: center;
+}
+
+.intro-text {
+    font-size: 24px;
+    white-space: normal;
+    margin-bottom: 14px;
+}
+
+.intro-goal {
+    font-size: 28px;
+    -unity-font-style: bold;
+    color: var(--purple);
+}
+
+.intro-controls {
+    font-size: 20px;
+    white-space: normal;
+    color: var(--purple-dark);
+    -unity-text-align: middle-center;
+    margin: 8px 0 16px 0;
+}
+
 /* ---------- Credits and end screen ---------- */
 
 .credits-text {

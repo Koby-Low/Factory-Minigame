@@ -4,14 +4,15 @@ using UnityEngine.SceneManagement;
 using UnityEngine.InputSystem;
 
 // The pause menu (based on the course's PauseController): Esc or the Pause button stops the game
-// (Time.timeScale = 0) and shows Resume, End game, Main menu and Quit.
+// (Time.timeScale = 0) and shows Resume and End game (the end screen with your score, then back to the main menu;
+// Quit is in the main menu). The game also starts paused, behind the How to play screen, until you click Start.
 public class PauseController : MonoBehaviour
 {
     public static PauseController Instance { get; private set; }
 
     [SerializeField] private InputActionReference pauseAction;
-    private VisualElement pauseMenu;
-    private Button resumeButton, endGameButton, mainMenuButton, quitButton;
+    private VisualElement pauseMenu, intro;
+    private Button resumeButton, endGameButton, startButton;
 
     private bool isPaused = false;
     public bool IsPaused => isPaused;
@@ -28,15 +29,18 @@ public class PauseController : MonoBehaviour
         pauseMenu = root.Q<VisualElement>("pause-menu");
         resumeButton = root.Q<Button>("resume-button");
         endGameButton = root.Q<Button>("end-game-button");
-        mainMenuButton = root.Q<Button>("main-menu-button");
-        quitButton = root.Q<Button>("quit-button");
+        intro = root.Q<VisualElement>("intro");
+        startButton = root.Q<Button>("intro-start-button");
 
         resumeButton.clicked += ResumeGame;
         endGameButton.clicked += EndGame;
-        mainMenuButton.clicked += MainMenu;
-        quitButton.clicked += QuitGame;
+        startButton.clicked += ResumeGame;
 
+        // Start paused, with How to play on screen
         pauseMenu.style.display = DisplayStyle.None;
+        isPaused = true;
+        Time.timeScale = 0f;
+        intro.style.display = DisplayStyle.Flex;
     }
 
     void OnEnable()
@@ -70,6 +74,7 @@ public class PauseController : MonoBehaviour
         isPaused = false;
         Time.timeScale = 1f;
         pauseMenu.style.display = DisplayStyle.None;
+        intro.style.display = DisplayStyle.None;
     }
 
     // Ends the game: the end screen with the stats (the game stays paused behind it)

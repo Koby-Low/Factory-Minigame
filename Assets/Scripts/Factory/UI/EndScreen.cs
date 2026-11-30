@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.UIElements;
 
 // The end screen (from the pause menu's End game): the score (all the money earned), the best score so far, and
-// the stats of this game. The best score is saved with PlayerPrefs.
+// the stats of this game, with a button back to the main menu. The best score is saved with PlayerPrefs.
 public class EndScreen : MonoBehaviour
 {
     public static EndScreen Instance { get; private set; }
@@ -21,7 +21,6 @@ public class EndScreen : MonoBehaviour
         highScoreLabel = root.Q<Label>("end-high-score-label");
         statsLabel = root.Q<Label>("end-stats-label");
         root.Q<Button>("end-main-menu-button").clicked += PauseController.MainMenu;
-        root.Q<Button>("end-quit-button").clicked += PauseController.QuitGame;
         screen.style.display = DisplayStyle.None;
     }
 

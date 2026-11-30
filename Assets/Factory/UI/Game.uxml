@@ -103,8 +103,20 @@
             <ui:Label text="Paused" class="title" />
             <ui:Button name="resume-button" text="Resume" class="menu-button" />
             <ui:Button name="end-game-button" text="End game" class="menu-button" />
-            <ui:Button name="main-menu-button" text="Main menu" class="menu-button" />
-            <ui:Button name="quit-button" text="Quit" class="menu-button" />
+            <ui:Label text="Shows your score, then goes back to the main menu." class="menu-note" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+
+    <!-- How to play: shown when the game starts (the game waits until you click Start) -->
+    <ui:VisualElement name="intro" class="overlay">
+        <ui:VisualElement class="panel intro-panel">
+            <ui:Label text="Welcome to the Wonderland Toy Factory" class="title" />
+            <ui:Label class="intro-text" text="The teapot pours top hats. Put each hat in a teacup and put the cup on the playing-card belt: the belt carries it to the looking-glass, which sells it." />
+            <ui:Label class="intro-text intro-goal" text="Goal: earn as much money as you can. Everything you earn is your score." />
+            <ui:Label class="intro-text" text="Spend the money in the Store on belts, machines and upgrades, so the factory does the work for you. Keep the customers happy: damaged hats or cups, empty cups and discounted hats that weren't scanned make them unhappy, and then every sale earns less." />
+            <ui:Label class="intro-text" text="The game never ends by itself. When you want to stop, pause (Esc) and choose End game to see your score." />
+            <ui:Label class="intro-controls" text="WASD walk · Shift run · Space jump · Left click pick up / use · Right click put down · R turn · Esc pause" />
+            <ui:Button name="intro-start-button" text="Start" class="menu-button" />
         </ui:VisualElement>
     </ui:VisualElement>
 
@@ -115,8 +127,7 @@
             <ui:Label name="end-score-label" text="Score: 0 €" class="end-score" />
             <ui:Label name="end-high-score-label" text="" class="subtitle" />
             <ui:Label name="end-stats-label" text="" class="end-stats" />
-            <ui:Button name="end-main-menu-button" text="Main menu" class="menu-button" />
-            <ui:Button name="end-quit-button" text="Quit" class="menu-button" />
+            <ui:Button name="end-main-menu-button" text="Back to main menu" class="menu-button" />
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>
