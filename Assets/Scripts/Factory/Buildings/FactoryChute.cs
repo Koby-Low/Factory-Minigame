@@ -10,8 +10,10 @@ public class FactoryChute : GridBuilding
     [SerializeField] private List<ToyDefinition> toys = new List<ToyDefinition>();
     [Tooltip("Seconds between toys before upgrades.")]
     [SerializeField] private float baseInterval = 6f;
-    [Tooltip("Seconds between toys with every Toy speed upgrade (faster than a non-upgraded belt can take the cups away).")]
+    [Tooltip("Seconds between toys with every Hat speed upgrade (faster than a non-upgraded belt can take the cups away).")]
     [SerializeField] private float fastestInterval = 0.4f;
+    [Tooltip("How much more every hat sells for per Hat value upgrade (0.25 = +25% of its base value per level).")]
+    [SerializeField] private float valuePerLevel = 0.25f;
     [Range(0f, 1f)] [SerializeField] private float goldenChance = 0.03f;
     [Range(0f, 1f)] [SerializeField] private float damagedChance = 0.07f;
     [Range(0f, 1f)] [SerializeField] private float reducedChance = 0.12f;
@@ -43,12 +45,26 @@ public class FactoryChute : GridBuilding
     // How fast the pour and the toy's way out play (1 = normal; smaller when it's upgraded to make toys quickly)
     public float Tempo => Mathf.Clamp(Interval / 1.6f, 0.25f, 1f);
 
-    public override string GroupName => "Toy chutes";
+    private const int ValueLevels = 10;
+    private float ValueAt(int level) => 1f + level * valuePerLevel;
+    private float BaseHatValue => toys.Count > 0 ? toys[0].value : 0f;
+
+    public override string GroupName => "Teapots";
 
     protected override List<Upgrade> CreateUpgrades() => new List<Upgrade>
     {
-        new Upgrade("Toy speed", SpeedLevels, 40f, 1.7f, level => $"a toy every {IntervalAt(level):0.0#} s"),
+        new Upgrade("Hat speed", SpeedLevels, 40f, 1.7f, level => $"a hat every {IntervalAt(level):0.0#} s"),
+        new Upgrade("Hat value", ValueLevels, 60f, 1.8f, level => $"a good hat sells for {BaseHatValue * ValueAt(level):0.##} €"),
     };
+
+    // What every hat is worth compared to its base value (x1, more with the shared Hat value upgrade). Economy uses
+    // it when a cup is sold.
+    public static float HatValueMultiplier()
+    {
+        foreach (FactoryComponent c in All)
+            if (c is FactoryChute chute) return chute.ValueAt(chute.UpgradeLevel(1));
+        return 1f;
+    }
 
     public override string Status
     {

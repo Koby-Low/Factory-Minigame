@@ -291,6 +291,16 @@
     background-color: var(--purple);
 }
 
+/* Can't afford it yet (or sold out): the card goes grey */
+.card--grey {
+    background-color: #8C8492;
+}
+
+.card--grey .card__image {
+    background-color: #D8D3DB;
+    -unity-background-image-tint-color: rgba(140, 132, 146, 0.75);
+}
+
 .card__count {
     font-size: 18px;
     color: var(--ivory);

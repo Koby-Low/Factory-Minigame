@@ -28,7 +28,9 @@ controls) and waits until you click Start. The game is endless: Pause > **End ga
 - Holding a hat: click an empty teacup (or drop the hat into it). Holding a teacup: click a belt to put it on.
 - Holding anything: click (or drop it onto) the shredder to shred it.
 - **Store** (bottom left): buy machines and belts, then click in the factory to place them (belts: click and drag).
-  The **Upgrades** tab upgrades every machine of a kind at once.
+  Everything is in the store from the start, cheapest first; what you can't afford yet is grey.
+  The **Upgrades** tab upgrades every machine of a kind at once, and the teapot's **Hat value** makes every hat
+  sell for more (+25% of its 10 € per level, up to x3.5).
 
 ## Score
 
@@ -55,7 +57,7 @@ hats and empty cups lower it.
 |---|---|
 | Grid, halls (start hall + expansion) | `FactoryGrid` |
 | Money, satisfaction, sale prices, score and stats | `Economy` |
-| Store items, prices, hidden unlock stages | `Shop` |
+| Store items and prices | `Shop` |
 | Placing, moving and turning things | `BuildController` |
 | Upgrades (shared by every component of the same kind) | `FactoryComponent` (`Upgrade`, `UpgradeGroups`) |
 | Belts: tiles, lines, moving cups, bump damage | `ConveyorTile`, `ConveyorLine`, `ConveyorItem`, `ConveyorSystem` |

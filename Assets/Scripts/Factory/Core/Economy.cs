@@ -141,7 +141,7 @@ public class Economy : MonoBehaviour
             return;
         }
 
-        float value = box.ContentsToy.value;
+        float value = box.ContentsToy.value * FactoryChute.HatValueMultiplier();   // with the Hat value upgrade
         switch (box.ContentsQuality)
         {
             case ToyQuality.Golden:
