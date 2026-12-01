@@ -1,6 +1,3 @@
-/* Wonderland style for all screens: the shapes of the Figma design (hexagon badges with a slanted plate, light
-   panels with a thick border, cards with a BUY button), in Cheshire Cat purple, ivory, pink and gold. */
-
 :root {
     --purple: #6B2E8C;
     --purple-dark: #4A1C63;
@@ -14,7 +11,7 @@
     font-size: 28px;
 }
 
-/* ---------- Layout ---------- */
+/*  Layout  */
 
 .screen {
     position: absolute;
@@ -29,7 +26,7 @@
     justify-content: center;
 }
 
-/* ---------- Badges: a hexagon with an icon and a slanted plate with text ---------- */
+/*  Badges */
 
 .badge {
     position: absolute;
@@ -71,7 +68,7 @@
     padding: 0;
 }
 
-/* A badge you can click (Store, Pause): no button background of its own */
+
 .badge-button {
     position: absolute;
     flex-direction: row;
@@ -101,7 +98,7 @@
 .icon-smiley { background-image: url("Icons/Smiley.svg"); }
 .icon-smiley-sad { background-image: url("Icons/SmileySad.svg"); }
 
-/* ---------- HUD ---------- */
+/*  HUD  */
 
 .gain {
     position: absolute;
@@ -170,7 +167,7 @@
     font-size: 22px;
 }
 
-/* ---------- Panels and buttons ---------- */
+/*  Panels and buttons  */
 
 .panel {
     background-color: var(--ivory);
@@ -235,7 +232,7 @@
 .small-button:hover { background-color: var(--pink-light); }
 .small-button:disabled { opacity: 0.45; }
 
-/* ---------- Store ---------- */
+/*  Store  */
 
 .store-panel {
     position: absolute;
@@ -291,7 +288,7 @@
     background-color: var(--purple);
 }
 
-/* Can't afford it yet (or sold out): the card goes grey */
+
 .card--grey {
     background-color: #8C8492;
 }
@@ -378,7 +375,7 @@
     font-size: 18px;
 }
 
-/* ---------- Machine menu ---------- */
+/*  Machine menu  */
 
 .machine-menu {
     position: absolute;
@@ -419,7 +416,7 @@
     margin-bottom: 8px;
 }
 
-/* ---------- How to play (when the game starts) ---------- */
+
 
 .intro-panel {
     width: 1100px;
@@ -455,7 +452,7 @@
     margin: 8px 0 16px 0;
 }
 
-/* ---------- Credits and end screen ---------- */
+/*  Credits and end screen  */
 
 .credits-text {
     font-size: 22px;
