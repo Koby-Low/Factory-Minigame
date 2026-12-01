@@ -1,9 +1,9 @@
 # Wonderland Toy Factory
 
 A top-down factory game in an Alice in Wonderland style. A teapot pours top hats; you (or an automatic boxer) put
-them in teacups; floating playing cards carry the cups through the Cheshire Cat splitter, the clock merger, the
-hypnotising scanner and the sorter to the looking-glass, where they're sold. Grow the factory with the money, and
-keep the customers happy: discounted hats must be stamped, damaged and empty cups make them unhappy.
+them in teacups; belts of playing cards carry the cups through the Cheshire Cat splitter, the clock merger and the
+hypnotising sorter to the looking-glass, where they're sold. Grow the factory with the money, and keep the customers
+happy: discounted hats must go through a sorter (it stamps them), damaged hats and empty cups make them unhappy.
 
 Scenes (in Build Settings order): `Assets/Scenes/MainMenu.unity`, `Credits.unity`, `Game.unity`.
 The game starts in **MainMenu** (Start, Credits, Quit). Pressing Play in the editor also starts there, whichever scene
@@ -36,8 +36,8 @@ controls) and waits until you click Start. The game is endless: Pause > **End ga
 
 The score is all the money earned by selling cups (`Economy.Score` = `TotalEarned`); the best score is saved
 (PlayerPrefs) and shown in the main menu and the end screen. Customer satisfaction (the meter and level at the top)
-multiplies what every sale earns: good and golden hats raise it, damaged hats, damaged cups, unstamped discounted
-hats and empty cups lower it.
+multiplies what every sale earns: good and golden hats raise it, damaged hats, discounted hats that didn't go
+through a sorter, and empty cups lower it.
 
 ## Unity systems used
 
@@ -49,20 +49,20 @@ hats and empty cups lower it.
 | Animator state machines | `Factory/Animation`: `Player.controller` (Locomotion blend tree, Jump, Grab, Build), `Teapot.controller` (Idle, Pour), `Machine Door.controller` (Closed, Open) |
 | Scoring | `Economy` (score, high score, stats), `EndScreen` |
 | Triggers and collisions | teacup catch trigger (`Box.OnTriggerStay`), shredder drop trigger (`ShredderMachine.OnTriggerEnter`), ground check (`PlayerController.OnCollisionStay`), belts block the player (deck colliders), hats and cups fall with physics |
-| Sound | `FactoryAudio` (ambient, cards, doors, cup break, mirror, hat), `FootstepAudio` (steps on each footfall) |
+| Sound | `FactoryAudio` (ambient, cards, doors, mirror, hat), `FootstepAudio` (steps on each footfall) |
 
 ## Where things are
 
 | Mechanic | Script |
 |---|---|
-| Grid, halls (start hall + expansion) | `FactoryGrid` |
+| Grid (one hall of 16 x 12 cells) | `FactoryGrid` |
 | Money, satisfaction, sale prices, score and stats | `Economy` |
 | Store items and prices | `Shop` |
 | Placing, moving and turning things | `BuildController` |
 | Upgrades (shared by every component of the same kind) | `FactoryComponent` (`Upgrade`, `UpgradeGroups`) |
-| Belts: tiles, lines, moving cups, bump damage | `ConveyorTile`, `ConveyorLine`, `ConveyorItem`, `ConveyorSystem` |
-| The playing cards that draw each belt | `CardRibbon` |
-| Splitter, merger, scanner, sorter | `Splitter`, `Merger`, `Scanner`, `Sorter`, base `ConveyorMachine`; the doors: `MachineHouse` |
+| Belts: tiles, lines, moving cups | `ConveyorTile`, `ConveyorLine`, `ConveyorItem`, `ConveyorSystem` |
+| The playing cards that draw each belt (a LineRenderer with a sliding card texture) | `CardRibbon` |
+| Splitter, merger, sorter (checks and stamps each hat, then sorts it) | `Splitter`, `Merger`, `Sorter`, base `ConveyorMachine`; the doors: `MachineHouse` |
 | Teapot + bin, automatic boxer, looking-glass, shredder, teacup pile | `FactoryChute`, `ChuteBin`, `AutoBoxer`, `ShippingPoint`, `ShredderMachine`, `BoxPile` |
 | A hat coming out of the spout | `SpoutLaunch` |
 | Teacups and hats | `Box`, `Toy`, `ToyDefinition` (one asset: `Toys/Top Hat.asset`) |
@@ -74,16 +74,18 @@ Most numbers (prices, chances, speeds) are in the Inspector on these components.
 
 **Speed upgrades** go from the starting value to an extremely fast last level by the same factor every level
 (`Upgrade.Curve`): belts 1 to 6 m/s, teapot a hat every 6 s to every 0.4 s, automatic boxer 3 s to 0.1 s, shredder
-1.5 s to 0.1 s. A maxed teapot makes hats faster than a basic belt can carry them, so it waits. The scanner can't be
-upgraded: every cup spends 1.5 s on it, so a busy line needs a splitter and several scanners.
+1.5 s to 0.1 s. A maxed teapot makes hats faster than a basic belt can carry them, so it waits. The sorter can't be
+upgraded: every cup spends 1.5 s on it, so a busy line needs a splitter and several sorters.
 
 ## Assets
 
-- Models in `Models/Wonderland` (teapot, teacup, top hat, playing card, splitter, merger, mirror) are our own.
-  The sorter, shredder and bin are still grey placeholder blocks.
-- `Textures/Playing Cards` (card faces), `Textures/Moss` (walls), `Audio` (sounds), `UI/Icons` (from the Figma design).
+- Models in `Models/Wonderland` (teapot, teacup, top hat, playing card, splitter, merger, mirror, the tree shredder)
+  are our own. The shredder uses two plain materials (`Shredder Wood`, `Shredder Inside`). The sorter is the spiral
+  built in Unity; the teapot's bin is still a grey placeholder.
+- `Textures/Playing Cards` (card faces; `Textures/Card Strip.png`, the belts' eight cards in a row, is made from them), `Textures/Moss` (walls), `Audio` (sounds), `UI/Icons` (from the Figma design).
   Every external asset is listed in the Credits screen (`UI/Credits.uxml`); fill in the sources marked [ ].
-- `Kevin Iglesias` (animations) and `Stylized NPC - Peasant Nolant` (the player) are Asset Store packs.
+- `Kevin Iglesias` (animations) is an Asset Store pack. The player is the lumberjack in `Assets/Lumberjack` (imported as a
+  Humanoid so the animations fit; the hatchet in that folder isn't used).
 
 The game used to be generated by an editor script (FactoryBlockoutBuilder). That script is gone: the prefabs and
 scenes are normal assets now, edited in the editor.

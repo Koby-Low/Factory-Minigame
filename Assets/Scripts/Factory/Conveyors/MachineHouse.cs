@@ -1,14 +1,12 @@
 using UnityEngine;
 
-// The little house a belt machine (splitter, merger) stands on: it floats on the cards and has a door on every side.
+// The little house a belt machine (splitter, merger) stands on: it sits on the cards and has a door on every side.
 // A door opens when a cup comes in through it or the machine sends a cup out of it, or when a cup on the belt just
 // outside is near; it closes again when no cup is near. Each door has its own Animator (states Closed and Open,
 // switched by its "Open" bool); this script only decides which doors should be open.
 [RequireComponent(typeof(ConveyorMachine))]
 public class MachineHouse : MonoBehaviour
 {
-    [Tooltip("Bobs up and down with the cards under it.")]
-    [SerializeField] private Transform floatingPart;
     [Tooltip("The four doors' Animators.")]
     [SerializeField] private Animator[] doors;
     [Tooltip("A door opens when a cup on the next belt is this close to it (from the cup's edge).")]
@@ -17,12 +15,10 @@ public class MachineHouse : MonoBehaviour
     private ConveyorMachine machine;
     private Vector3[] outward;   // each door's side, in the machine's own space
     private bool[] isOpen;
-    private Vector3 floatRest;
 
     void Awake()
     {
         machine = GetComponent<ConveyorMachine>();
-        if (floatingPart != null) floatRest = floatingPart.localPosition;
         outward = new Vector3[doors.Length];
         isOpen = new bool[doors.Length];
         for (int i = 0; i < doors.Length; i++)
@@ -36,7 +32,6 @@ public class MachineHouse : MonoBehaviour
     void Update()
     {
         if (ConveyorSystem.Instance == null || FactoryGrid.Instance == null) return;   // (while the scene unloads)
-        if (floatingPart != null) floatingPart.localPosition = floatRest + Vector3.up * ConveyorSystem.Instance.Wobble(transform.position);
         ConveyorTile tile = machine.Tile;
         if (tile == null) return;
 

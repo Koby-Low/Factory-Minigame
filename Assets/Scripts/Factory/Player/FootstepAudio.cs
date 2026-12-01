@@ -26,8 +26,6 @@ public class FootstepAudio : MonoBehaviour
     private float lastStep;
     private int lastClip = -1;
 
-    public int Steps { get; private set; }   // steps heard so far (for testing)
-
     void Awake()
     {
         rb = GetComponent<Rigidbody>();
@@ -85,7 +83,6 @@ public class FootstepAudio : MonoBehaviour
     {
         if (steps.Length == 0) return;
         lastStep = Time.time;
-        Steps++;
         // A different step from last time
         int i = Random.Range(0, steps.Length);
         if (steps.Length > 1 && i == lastClip) i = (i + 1) % steps.Length;

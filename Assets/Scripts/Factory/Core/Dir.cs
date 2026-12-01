@@ -29,13 +29,9 @@ public static class DirUtil
     public static Quaternion ToRotation(this Dir d) => Quaternion.Euler(0f, (int)d * 90f, 0f);
 
     // Direction from one cell to a neighbouring cell
-    public static bool TryFromOffset(Vector2Int offset, out Dir dir)
+    public static Dir FromOffset(Vector2Int offset)
     {
-        for (int i = 0; i < 4; i++)
-        {
-            if (((Dir)i).Offset() == offset) { dir = (Dir)i; return true; }
-        }
-        dir = Dir.North;
-        return false;
+        for (int i = 0; i < 4; i++) if (((Dir)i).Offset() == offset) return (Dir)i;
+        return Dir.North;
     }
 }

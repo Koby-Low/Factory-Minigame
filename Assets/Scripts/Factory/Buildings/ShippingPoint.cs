@@ -47,8 +47,8 @@ public class ShippingPoint : GridBuilding, IItemReceiver
         bool empty = box == null || box.ContentsToy == null;
         if (empty) GameUI.Instance.Toast("An empty teacup! The customers are not amused.");
 
-        // Good and reduced cups sound good going through; damaged toys, damaged cups and empty cups sound bad
-        bool bad = empty || box.IsDamaged || box.ContentsQuality == ToyQuality.Damaged;
+        // Good and reduced hats sound good going through; damaged hats and empty cups sound bad
+        bool bad = empty || box.ContentsQuality == ToyQuality.Damaged;
         FactoryAudio.Play(bad ? FactoryAudio.Sound.MirrorBad : FactoryAudio.Sound.MirrorGood, glass != null ? glass.bounds.center : transform.position);
 
         gliding.Remove(item);
@@ -62,17 +62,11 @@ public class ShippingPoint : GridBuilding, IItemReceiver
             if (!aimed) { targetRotation = mirror.rotation; aimed = true; }
             // Face the side whose next cup is closest to arriving
             float best = -1f;
-            for (int i = 0; i < 4; i++)
+            foreach (var (_, item, side) in Incoming())
             {
-                Dir side = (Dir)i;
-                ConveyorTile tile = FactoryGrid.Instance.Get<ConveyorTile>(Cell + side.Offset());
-                if (tile == null) continue;
-                foreach (ConveyorItem item in tile.Items)
-                {
-                    if (item == null || !item.ExitDecided || item.ExitSide != side.Opposite() || item.Progress <= best) continue;
-                    best = item.Progress;
-                    targetRotation = Quaternion.LookRotation(side.ToVector3(), Vector3.up);
-                }
+                if (item.Progress <= best) continue;
+                best = item.Progress;
+                targetRotation = Quaternion.LookRotation(side.ToVector3(), Vector3.up);
             }
             mirror.rotation = Quaternion.RotateTowards(mirror.rotation, targetRotation, turnSpeed * Time.deltaTime);
         }
@@ -95,28 +89,18 @@ public class ShippingPoint : GridBuilding, IItemReceiver
         if (FactoryGrid.Instance != null && ConveyorSystem.Instance != null && glass != null)
         {
             Vector3 glassMiddle = glass.bounds.center;
-            for (int i = 0; i < 4; i++)
+            foreach (var (tile, item, _) in Incoming())
             {
-                Dir side = (Dir)i;
-                ConveyorTile tile = FactoryGrid.Instance.Get<ConveyorTile>(Cell + side.Offset());
-                if (tile == null) continue;
-                foreach (ConveyorItem item in tile.Items)
-                {
-                    if (item == null || !item.ExitDecided || item.ExitSide != side.Opposite()) continue;
-                    float left = tile.Length - item.Progress;
-                    if (left >= glideDistance) continue;
-                    if (!gliding.ContainsKey(item)) gliding[item] = item.transform.localScale;
-                    stillGliding.Add(item);
+                float left = tile.Length - item.Progress;
+                if (left >= glideDistance) continue;
+                if (!gliding.ContainsKey(item)) gliding[item] = item.transform.localScale;
+                stillGliding.Add(item);
 
-                    float t = 1f - left / glideDistance;
-                    float eased = t * t * (3f - 2f * t);
-                    Vector3 beltPoint = tile.PathPoint(item, out _);
-                    float bottom = item.Box != null ? item.Box.BottomOffset : 0f;
-                    Vector3 onBelt = beltPoint + Vector3.up * (bottom + ConveyorSystem.Instance.Wobble(beltPoint));
-                    Vector3 inGlass = new Vector3(glassMiddle.x, onBelt.y, glassMiddle.z);
-                    item.transform.position = Vector3.Lerp(onBelt, inGlass, eased);
-                    item.transform.localScale = gliding[item] * Mathf.Lerp(1f, 0.15f, t * t);
-                }
+                float t = 1f - left / glideDistance;
+                Vector3 onBelt = tile.PathPoint(item, out _) + Vector3.up * (item.Box != null ? item.Box.BottomOffset : 0f);
+                Vector3 inGlass = new Vector3(glassMiddle.x, onBelt.y, glassMiddle.z);
+                item.transform.position = Vector3.Lerp(onBelt, inGlass, t * t * (3f - 2f * t));
+                item.transform.localScale = gliding[item] * Mathf.Lerp(1f, 0.15f, t * t);
             }
         }
         // Cups that left the stretch without going through (taken off the belt, belt changed): back to full size
@@ -136,6 +120,19 @@ public class ShippingPoint : GridBuilding, IItemReceiver
                     : s;
             }
             gliding.Remove(item);
+        }
+    }
+
+    // Cups on the four belts around it that are heading in here
+    private IEnumerable<(ConveyorTile tile, ConveyorItem item, Dir side)> Incoming()
+    {
+        for (int i = 0; i < 4; i++)
+        {
+            Dir side = (Dir)i;
+            ConveyorTile tile = FactoryGrid.Instance.Get<ConveyorTile>(Cell + side.Offset());
+            if (tile == null) continue;
+            foreach (ConveyorItem item in tile.Items)
+                if (item != null && item.ExitDecided && item.ExitSide == side.Opposite()) yield return (tile, item, side);
         }
     }
 

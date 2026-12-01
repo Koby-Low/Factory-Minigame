@@ -85,15 +85,13 @@ public class AutoBoxer : GridBuilding
     // The teapot sends this hat into the waiting cup
     public void Take(FactoryChute chute, ToyDefinition toy, ToyQuality quality)
     {
-        Transform spout = chute.Spout;
         Box target = cup;
-        GameObject hat = chute.CreateToy(toy, quality, spout != null ? spout.position : target.ContentsPoint, Quaternion.identity);
+        GameObject hat = chute.CreateToy(toy, quality, chute.Spout.position, Quaternion.identity);
         if (hat == null) return;
-        if (spout == null) { target.PutInDirectly(hat); return; }
 
         hatOnTheWay = true;
         chute.PlayPour();
-        SpoutLaunch.IntoTarget(hat, spout, () => target != null ? target.ContentsPoint : hat.transform.position, arrived =>
+        SpoutLaunch.IntoTarget(hat, chute.Spout, () => target != null ? target.ContentsPoint : hat.transform.position, arrived =>
         {
             hatOnTheWay = false;
             if (target != null && !target.IsFilled && target == cup)
@@ -143,7 +141,6 @@ public class AutoBoxer : GridBuilding
         cup = Instantiate(boxPrefab, transform.position + Vector3.up * saucerHeight, transform.rotation, transform);
         cup.Locked = true;
         if (cup.TryGetComponent(out Rigidbody rb)) rb.isKinematic = true;
-        if (BoxPile.Instance != null) BoxPile.Instance.ApplyTier(cup);
         StartCoroutine(PopIn(cup));
         MagicFx.Burst(cup.transform.position + Vector3.up * 0.4f, 10, 0.4f, 0.8f);
     }

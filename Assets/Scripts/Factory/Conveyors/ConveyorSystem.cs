@@ -1,8 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Runs all conveyors: moves the boxes every frame and checks for damage every few seconds.
-// Also builds new conveyor lines.
+// Runs all conveyors: moves the boxes every frame. Also builds new conveyor lines.
 public class ConveyorSystem : MonoBehaviour
 {
     public static ConveyorSystem Instance { get; private set; }
@@ -10,8 +9,6 @@ public class ConveyorSystem : MonoBehaviour
     [Header("Belts")]
     [Tooltip("Height of the belt surface above the floor.")]
     [SerializeField] private float beltHeight = 1f;
-    [Tooltip("Belt width as a fraction of a cell.")]
-    [Range(0.3f, 1f)] [SerializeField] private float beltWidth = 0.75f;
     [Tooltip("Belt speed before upgrades, in metres per second.")]
     [SerializeField] private float baseSpeed = 1f;
     [Tooltip("Belt speed with every Belt speed upgrade, in metres per second.")]
@@ -19,65 +16,47 @@ public class ConveyorSystem : MonoBehaviour
     [Tooltip("Gap left between queued boxes, in metres. Small = queued boxes nearly touch.")]
     [SerializeField] private float queueGap = 0.05f;
 
-    [Header("Damage")]
-    [Tooltip("How often every box on a belt rolls for damage, in seconds.")]
-    [SerializeField] private float damageCheckInterval = 10f;
-    [Tooltip("Boxes closer than this (gap between them, in metres) can get damaged. The closer, the higher the chance.")]
-    [SerializeField] private float damageDistance = 0.6f;
-    [Tooltip("Chance of damage for touching boxes with a normal toy (weight 1) in a basic box.")]
-    [Range(0f, 1f)] [SerializeField] private float maxDamageChance = 0.35f;
-    [Tooltip("Weight used for an empty box.")]
-    [SerializeField] private float emptyBoxWeight = 0.5f;
-
     [Header("Look: playing cards")]
-    [Tooltip("How far the floating cards (and what rides on them) bob up and down, in metres.")]
-    [SerializeField] private float wobbleHeight = 0.06f;
-    [Tooltip("How fast they bob.")]
-    [SerializeField] private float wobbleSpeed = 1.6f;
     [Tooltip("Card width as a fraction of a cell.")]
     [Range(0.3f, 1f)] [SerializeField] private float cardWidth = 0.64f;
     [Tooltip("Card length / width (the card pictures are 500 x 726).")]
     [SerializeField] private float cardAspect = 1.452f;
     [Tooltip("Gap between two cards, in metres.")]
     [SerializeField] private float cardGap = 0.2f;
-    [Tooltip("Uses the card pictures atlas; Card Faces says which part of it each card is.")]
-    [SerializeField] private Material cardFaceMaterial;
-    [SerializeField] private Material cardBackMaterial;
-    [Tooltip("Where each card picture is in the atlas (0-1 UV rects).")]
-    [SerializeField] private Rect[] cardFaces = new Rect[0];
-    [Tooltip("The slits in the floor where the cards go in and out.")]
-    [SerializeField] private Material slotMaterial;
+    [Tooltip("The card strip drawn along every belt: several cards in a row, each followed by a gap.")]
+    [SerializeField] private Material cardMaterial;
+    [Tooltip("How many cards are in the strip picture.")]
+    [SerializeField] private int cardsInStrip = 8;
 
     public float BeltHeight => beltHeight;
-    public float BeltWidth => beltWidth;
     public float BaseSpeed => baseSpeed;
     public float MaxSpeed => maxSpeed;
     public float CardWidth => FactoryGrid.Instance.CellSize * cardWidth;
     public float CardLength => CardWidth * cardAspect;
     public float CardGap => cardGap;
-
-    // How far above its resting height a floating card is at this spot right now. A slow wave over the floor, so
-    // neighbouring cards bob together and a teacup bobs with the card under it.
-    public float Wobble(Vector3 world)
-    {
-        float t = Time.time * wobbleSpeed;
-        float wave = 0.7f * Mathf.Sin(t + world.x * 0.8f + world.z * 0.55f)
-                   + 0.3f * Mathf.Sin(t * 1.7f - world.x * 0.45f + world.z * 1.1f);
-        return wobbleHeight * wave;
-    }
-    public Material CardFaceMaterial => cardFaceMaterial;
-    public Material CardBackMaterial => cardBackMaterial;
-    public Material SlotMaterial => slotMaterial;
-    public Rect RandomCardFace() => cardFaces.Length > 0 ? cardFaces[Random.Range(0, cardFaces.Length)] : new Rect(0f, 0f, 1f, 1f);
-    public float DamageDistance => damageDistance;
+    // A copy of the card material for this game: sliding it doesn't change the material file
+    public Material CardMaterial { get; private set; }
 
     private readonly List<ConveyorTile> tiles = new List<ConveyorTile>();
-    private readonly List<ConveyorItem> scratch = new List<ConveyorItem>();
-    private float damageTimer;
+    private float stripLength;   // metres along the belt before the card strip repeats
+    private float cardSlide;
 
     void Awake()
     {
         Instance = this;
+        if (cardMaterial != null) CardMaterial = new Material(cardMaterial);
+    }
+
+    // The strip picture repeats every stripLength metres (FactoryGrid, which sets the card size, is ready by now)
+    void Start()
+    {
+        stripLength = cardsInStrip * (CardLength + cardGap);
+        if (CardMaterial != null) CardMaterial.SetTextureScale("_BaseMap", new Vector2(1f / stripLength, 1f));
+    }
+
+    void OnDestroy()
+    {
+        if (CardMaterial != null) Destroy(CardMaterial);
     }
 
     public void Register(ConveyorTile tile) => tiles.Add(tile);
@@ -95,50 +74,12 @@ public class ConveyorSystem : MonoBehaviour
         float dt = Time.deltaTime;
         for (int i = 0; i < tiles.Count; i++) tiles[i].Tick(dt);
 
-        damageTimer += dt;
-        if (damageTimer >= damageCheckInterval)
+        // The cards slide along every belt at the (shared) belt speed
+        if (CardMaterial != null && lines.Count > 0 && stripLength > 0f)
         {
-            damageTimer = 0f;
-            CheckDamage();
+            cardSlide = Mathf.Repeat(cardSlide - lines[0].Speed * dt / stripLength, 1f);
+            CardMaterial.SetTextureOffset("_BaseMap", new Vector2(cardSlide, 0f));
         }
-    }
-
-    // ---------- Damage ----------
-
-    // Every box close to another box rolls for damage: the closer, the heavier the toy and the cheaper the box,
-    // the more likely it gets damaged.
-    private void CheckDamage()
-    {
-        scratch.Clear();
-        foreach (ConveyorTile t in tiles)
-            foreach (ConveyorItem item in t.Items)
-                if (item != null && item.Box != null) scratch.Add(item);
-
-        for (int i = 0; i < scratch.Count; i++)
-        {
-            ConveyorItem a = scratch[i];
-            if (a.Box.IsDamaged) continue;
-
-            float closestGap = float.PositiveInfinity;
-            for (int j = 0; j < scratch.Count; j++)
-            {
-                if (i == j) continue;
-                ConveyorItem b = scratch[j];
-                float gap = Vector3.Distance(a.transform.position, b.transform.position) - (a.Length + b.Length) * 0.5f;
-                closestGap = Mathf.Min(closestGap, gap);
-            }
-
-            float chance = DamageChance(a.Box, Mathf.Max(0f, closestGap));
-            if (chance > 0f && Random.value < chance) a.Box.MarkDamaged();
-        }
-    }
-
-    public float DamageChance(Box box, float gap)
-    {
-        if (gap >= damageDistance) return 0f;
-        float closeness = 1f - gap / damageDistance;   // 0 at the edge of the range, 1 touching
-        float weight = box.ContentsToy != null ? box.ContentsToy.weight : emptyBoxWeight;
-        return Mathf.Clamp01(maxDamageChance * closeness * weight * box.DamageResistance);
     }
 
     // ---------- Building lines ----------
@@ -174,35 +115,25 @@ public class ConveyorSystem : MonoBehaviour
         }
 
         var specs = new List<TileSpec>();
-        for (int i = 0; i < cells.Count; i++)
+        int last = cells.Count - 1;
+        for (int i = 0; i <= last; i++)
         {
-            Dir outSide;
-            if (i < cells.Count - 1) DirUtil.TryFromOffset(cells[i + 1] - cells[i], out outSide);
-            else if (cells.Count > 1) DirUtil.TryFromOffset(cells[i] - cells[i - 1], out outSide);
-            else outSide = singleDirection;
-
-            Dir inSide;
-            if (i > 0) { DirUtil.TryFromOffset(cells[i - 1] - cells[i], out inSide); }
-            else inSide = outSide.Opposite();
-
+            Dir outSide = i < last ? DirUtil.FromOffset(cells[i + 1] - cells[i])
+                        : i > 0 ? DirUtil.FromOffset(cells[i] - cells[i - 1])
+                        : singleDirection;
+            Dir inSide = i > 0 ? DirUtil.FromOffset(cells[i - 1] - cells[i]) : outSide.Opposite();
             specs.Add(new TileSpec { cell = cells[i], inSide = inSide, outSide = outSide });
         }
 
         // The first tile takes boxes from whatever already points into it (an existing belt end, a boxer, ...)
-        if (specs.Count > 0)
+        TileSpec first = specs[0];
+        for (int i = 0; i < 4; i++)
         {
-            TileSpec first = specs[0];
-            for (int i = 0; i < 4; i++)
-            {
-                Dir side = (Dir)i;
-                if (side == first.outSide) continue;
-                if (PointsInto(first.cell + side.Offset(), side.Opposite()))
-                {
-                    first.inSide = side;
-                    specs[0] = first;
-                    break;
-                }
-            }
+            Dir side = (Dir)i;
+            if (side == first.outSide || !PointsInto(first.cell + side.Offset(), side.Opposite())) continue;
+            first.inSide = side;
+            specs[0] = first;
+            break;
         }
         return specs;
     }

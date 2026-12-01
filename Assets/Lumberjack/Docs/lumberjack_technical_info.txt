@@ -1,0 +1,4 @@
+Material: 1
+73 313 Tris
+Textures: 4k (base color, normal, ORM)
+Unreal Engine compatible Rig

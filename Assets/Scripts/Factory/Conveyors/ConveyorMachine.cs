@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // A machine that sits on top of a straight conveyor tile and decides what happens to the boxes passing through.
-// Splitter, merger, scanner and sorter all derive from this.
+// Splitter, merger and sorter all derive from this.
 public abstract class ConveyorMachine : FactoryComponent
 {
     public ConveyorTile Tile { get; private set; }

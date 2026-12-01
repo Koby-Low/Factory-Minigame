@@ -109,29 +109,24 @@ public class PlayerHands : MonoBehaviour
         BoxPile pile = t.GetComponentInParent<BoxPile>();
         Toy toy = t.GetComponentInParent<Toy>();
         Box box = t.GetComponentInParent<Box>();
+        if (toy != null && toy.Locked) toy = null;
+        if (box != null && box.Locked) box = null;
+
+        // Not something to pick up: a machine, a belt (or the boxer's locked cup: selects the boxer)
+        if (pile == null && toy == null && box == null) { PressComponentAt(t, hit.point); return; }
+        if (!InReach(hit.point)) { TooFar(); return; }
 
         if (pile != null)
         {
-            if (!InReach(hit.point)) { TooFar(); return; }
             Box newCup = pile.TakeBox(holdPoint.position);
             if (newCup != null) Hold(newCup.gameObject);
         }
-        else if (toy != null && !toy.Locked)
+        else if (toy != null) Hold(toy.gameObject);
+        else if (!box.IsCatching)
         {
-            if (!InReach(hit.point)) { TooFar(); return; }
-            Hold(toy.gameObject);
-        }
-        else if (box != null && !box.Locked)
-        {
-            if (!InReach(hit.point)) { TooFar(); return; }
-            if (box.IsCatching) return;
             ConveyorItem item = box.GetComponent<ConveyorItem>();
             if (item != null && item.OnBelt) item.Tile.RemoveItem(item, false);
             Hold(box.gameObject);
-        }
-        else
-        {
-            PressComponentAt(t, hit.point);   // a machine, a belt (or the boxer's locked cup: selects the boxer)
         }
     }
 

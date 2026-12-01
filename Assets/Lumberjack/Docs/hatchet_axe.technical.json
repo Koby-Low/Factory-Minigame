@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "report_type": "SHORT",
+  "file": {
+    "name": "hatchet_axe.fbx",
+    "bytes": 2343212,
+    "fbx_version": 7400
+  },
+  "model": {
+    "name": "hatchet_axe",
+    "objects": [
+      "hatchet_axe"
+    ],
+    "mesh_count": 1,
+    "mesh_geometry_count": 1,
+    "vertices": 549,
+    "edges": 1641,
+    "polygons": 1094,
+    "triangles": 1094,
+    "quads": 0,
+    "ngons": 0,
+    "triangles_after_triangulation": 1094,
+    "geometry_totals_basis": "Unique FBX geometry blocks; shared instances counted once",
+    "material_count": 1,
+    "materials": [
+      "axe"
+    ],
+    "texture_count": 2,
+    "textures": [
+      {
+        "name": "axe_albedo.png",
+        "resolution": [
+          1024,
+          1024
+        ],
+        "file_path": "C:\\Users\\vitsv\\Documents\\3D_Assets\\drevorubec\\store_upload\\hatchet_axe.fbm\\axe_albedo.png",
+        "embedded": true,
+        "materials": [
+          "axe"
+        ]
+      },
+      {
+        "name": "axe_normal.png",
+        "resolution": [
+          1024,
+          1024
+        ],
+        "file_path": "C:\\Users\\vitsv\\Documents\\3D_Assets\\drevorubec\\store_upload\\hatchet_axe.fbm\\axe_normal.png",
+        "embedded": true,
+        "materials": [
+          "axe"
+        ]
+      }
+    ],
+    "texture_metadata_basis": "Images referenced by final FBX Video nodes; resolution and source metadata from Blender images",
+    "bone_count": 0,
+    "has_root_bone": false,
+    "has_named_root_bone": false,
+    "root_bones": []
+  },
+  "warnings": []
+}

@@ -6,15 +6,13 @@ public enum PlaceKind
 {
     Conveyor,     // click and drag a line of conveyor tiles
     Building,     // placed on a free cell (shipping point, shredder, chute)
-    OnConveyor,   // placed on top of a straight conveyor tile (splitter, merger, scanner, sorter)
+    OnConveyor,   // placed on top of a straight conveyor tile (splitter, merger, sorter)
     AtChute,      // placed where a chute drops its toys (automatic boxer)
-    Expansion,    // bought straight away, nothing to place (factory expansion)
 }
 
 [Serializable]
 public class ShopItem
 {
-    public string id = "item";
     public string displayName = "Item";
     [TextArea] public string description = "";
     public PlaceKind kind = PlaceKind.Building;
@@ -47,8 +45,6 @@ public class Shop : MonoBehaviour
     {
         Instance = this;
     }
-
-    public ShopItem Find(string id) => items.Find(i => i.id == id);
 
     public void RegisterPurchase(ShopItem item) => item.timesBought++;
 
