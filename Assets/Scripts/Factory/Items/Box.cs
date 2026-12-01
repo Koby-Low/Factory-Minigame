@@ -2,13 +2,8 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-// What a sorter stamped on a teacup
 public enum BoxStamp { None, Good, Golden, Reduced, Damaged }
 
-// A teacup: what the factory packs a toy (a top hat) in, and what the belts carry and the mirror sells.
-//  - A toy dropped into the trigger above the cup falls in and stays visible inside (OnTriggerStay).
-//  - The automatic boxer puts a hat straight in (PutInDirectly).
-//  - A sorter stamps it with the quality of its hat. Discounted or damaged stamps show a turning spiral under the cup.
 public class Box : MonoBehaviour
 {
     [Header("Catching a toy")]
@@ -25,41 +20,35 @@ public class Box : MonoBehaviour
     [SerializeField] private Material spiralMarkMaterial;
     [SerializeField] private float spiralMarkSize = 1.7f;
 
-    // The toy inside (null = empty)
     public ToyDefinition ContentsToy { get; private set; }
     public ToyQuality ContentsQuality { get; private set; }
     public bool IsFilled => ContentsToy != null;
     public bool IsCatching { get; private set; }
     public BoxStamp Stamp { get; private set; }
-    // Held by a machine (the automatic boxer's waiting cup): the player can't pick it up
     public bool Locked { get; set; }
     public Vector3 ContentsPoint => contentsAnchor != null ? contentsAnchor.position : transform.position + Vector3.up * 0.5f;
 
-    // Size, measured from the colliders once: the belts use it to place and space the cups
-    public float BottomOffset { get; private set; }     // from the pivot down to the bottom
-    public Vector2 HalfExtentsXZ { get; private set; }  // half width and half depth
+    public float BottomOffset { get; private set; }
+    public Vector2 HalfExtentsXZ { get; private set; }
 
     private GameObject spiralMark;
     private Toy catchingToy;
 
     void Awake()
     {
-        FactoryLayers.SetItemLayer(gameObject);   // the player walks through cups
+        FactoryLayers.SetItemLayer(gameObject);
         MeasureSize();
     }
 
-    // ---------- Toys going in ----------
 
-    // A toy dropped (or put) into the trigger above the cup. Stay, not Enter, also catches a toy let go inside it.
     void OnTriggerStay(Collider other)
     {
         if (IsFilled || IsCatching) return;
         Toy toy = other.GetComponentInParent<Toy>();
-        if (toy == null || toy.Locked || toy.gameObject == PlayerHands.HeldObject) return;   // not out of the player's hands
+        if (toy == null || toy.Locked || toy.gameObject == PlayerHands.HeldObject) return;
         StartCoroutine(CatchToy(toy.gameObject));
     }
 
-    // The player puts the toy they carry into this cup
     public bool TryPutToyIn(GameObject toy)
     {
         if (IsFilled || IsCatching || toy == null) return false;
@@ -67,7 +56,6 @@ public class Box : MonoBehaviour
         return true;
     }
 
-    // A machine puts a toy straight in: it's in at once
     public bool PutInDirectly(GameObject toy)
     {
         if (IsFilled || IsCatching || toy == null) return false;
@@ -75,7 +63,6 @@ public class Box : MonoBehaviour
         return true;
     }
 
-    // The toy drops in from above, through the walls, then becomes part of the cup
     private IEnumerator CatchToy(GameObject toy)
     {
         if (toy == null) yield break;
@@ -112,7 +99,6 @@ public class Box : MonoBehaviour
         if (catchingToy != null) catchingToy.Locked = false;
     }
 
-    // Remembers what the toy is, and shows it standing still inside the cup
     private void TakeContentsFrom(GameObject toy)
     {
         if (toy.TryGetComponent(out SpoutLaunch launch)) launch.CancelAndRestoreScale();
@@ -122,7 +108,6 @@ public class Box : MonoBehaviour
         Vector3 baseScale = info != null ? info.BaseScale : Vector3.one;
         if (contentsAnchor == null) { Destroy(toy); return; }
 
-        // No more physics or scripts on it: it's just a picture of the toy now
         foreach (Rigidbody rb in toy.GetComponentsInChildren<Rigidbody>()) Destroy(rb);
         foreach (Collider c in toy.GetComponentsInChildren<Collider>()) Destroy(c);
         foreach (MonoBehaviour m in toy.GetComponentsInChildren<MonoBehaviour>()) Destroy(m);
@@ -138,7 +123,6 @@ public class Box : MonoBehaviour
                 if (wall != null) Physics.IgnoreCollision(toyCollider, wall, passThrough);
     }
 
-    // ---------- Stamp ----------
 
     public void SetStamp(BoxStamp stamp)
     {
@@ -146,7 +130,6 @@ public class Box : MonoBehaviour
         RefreshLook();
     }
 
-    // A discounted (orange) or damaged (red) stamp shows a turning spiral under the cup
     private void RefreshLook()
     {
         bool spiralled = Stamp == BoxStamp.Reduced || Stamp == BoxStamp.Damaged;
@@ -158,7 +141,6 @@ public class Box : MonoBehaviour
         spiralMark.GetComponent<Renderer>().SetPropertyBlock(block);
     }
 
-    // A flat, turning spiral lying just above whatever the cup stands on
     private GameObject MakeSpiralMark()
     {
         GameObject mark = GameObject.CreatePrimitive(PrimitiveType.Quad);
@@ -167,7 +149,7 @@ public class Box : MonoBehaviour
         mark.AddComponent<Spinner>().degreesPerSecond = 70f;
         mark.transform.SetParent(transform, false);
         mark.transform.localPosition = new Vector3(0f, -BottomOffset + 0.012f, 0f);
-        mark.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);   // lying flat, facing up
+        mark.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
         mark.transform.localScale = new Vector3(spiralMarkSize, spiralMarkSize, 1f);
         var r = mark.GetComponent<Renderer>();
         r.sharedMaterial = spiralMarkMaterial;
@@ -175,11 +157,10 @@ public class Box : MonoBehaviour
         return mark;
     }
 
-    // ---------- Size ----------
 
     private void MeasureSize()
     {
-        Physics.SyncTransforms();   // collider bounds lag behind a cup that was just moved after spawning
+        Physics.SyncTransforms();
         bool found = false;
         Bounds bounds = new Bounds(transform.position, Vector3.zero);
         foreach (Collider c in GetComponentsInChildren<Collider>())

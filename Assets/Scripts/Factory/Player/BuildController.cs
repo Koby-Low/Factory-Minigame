@@ -2,22 +2,6 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-// Building and moving things in the factory.
-//
-// Building: select an item in the store (only if you can afford it), then click in the factory to buy and place it.
-//  - Conveyor: click and drag from the start to the end cell (one bend at most). Each tile costs the tile price,
-//    bends cost a bit more. Start on the last piece of a line (or end on the first piece) to join onto it; over the
-//    middle of a line nothing is built.
-//  - Machines that go on a belt (splitter, merger, sorter): click a straight conveyor tile.
-//  - Automatic boxer: click a chute's bin.
-//  - Other buildings: click a free cell.
-// After placing (or when it can't go there, or you can't pay) building stops: select it in the store again for another.
-// Placing plays the player's Build animation.
-//
-// Moving: click something to select it (it turns blue), then drag it (or choose Move in its menu). The thing itself
-// follows the mouse (blue where it can go, red where it can't) and is dropped where you let go. A belt moves together
-// with every belt connected to it. R (Turn) turns it, right click (Cancel) puts it back.
-// Point, Click, Cancel and Turn are called by the Player Input component.
 public class BuildController : MonoBehaviour
 {
     public static BuildController Instance { get; private set; }
@@ -30,23 +14,19 @@ public class BuildController : MonoBehaviour
     public ShopItem Selected { get; private set; }
     public FactoryComponent Moving { get; private set; }
     public bool IsPlacing => Selected != null || Moving != null;
-    // Shown at the bottom of the screen while building
     public string Hint { get; private set; } = "";
 
     private Dir rotation = Dir.East;
     private bool dragging;
     private Vector2Int dragStart;
-    // Moving: started by dragging (drop on release) or from the menu (drop on the next click)
     private bool moveByDrag;
     private Vector2Int moveGrabCell;
     private int ignoreClicksUntilFrame;
-    // While moving, the real object follows the mouse: where everything was, to put it back
     private readonly List<(Transform t, Vector3 position, Quaternion rotation)> moveOriginals = new List<(Transform, Vector3, Quaternion)>();
     private Color? moveTint;
     private readonly List<GameObject> ghosts = new List<GameObject>();
     private int ghostsUsed;
 
-    // Input this frame (set by the Player Input events, cleared at the end of the frame)
     private Vector2 pointer;
     private bool clickPressed, clickReleased;
 
@@ -56,7 +36,6 @@ public class BuildController : MonoBehaviour
         if (cam == null) cam = Camera.main;
     }
 
-    // ---------- Input (Player Input component events) ----------
 
     public void Point(InputAction.CallbackContext context) => pointer = context.ReadValue<Vector2>();
 
@@ -82,7 +61,6 @@ public class BuildController : MonoBehaviour
         clickReleased = false;
     }
 
-    // ---------- Starting / stopping ----------
 
     public void Select(ShopItem item)
     {
@@ -90,7 +68,7 @@ public class BuildController : MonoBehaviour
         if (!Economy.Instance.CanAfford(item.price)) { Toast($"You can't afford the {item.displayName} yet."); return; }
         Cancel();
         Selected = item;
-        ignoreClicksUntilFrame = Time.frameCount + 1;   // the click on the store button isn't a placement
+        ignoreClicksUntilFrame = Time.frameCount + 1;
     }
 
     public void BeginMove(FactoryComponent component, Vector2Int grabCell, bool byDrag)
@@ -119,7 +97,6 @@ public class BuildController : MonoBehaviour
         HideGhosts();
     }
 
-    // Puts a moved-but-not-dropped object back where it was
     private void RestoreMovePreview()
     {
         foreach (var (part, position, rotation) in moveOriginals)
@@ -128,7 +105,6 @@ public class BuildController : MonoBehaviour
         moveOriginals.Clear();
     }
 
-    // While moving: blue where it can go, red where it can't
     private void SetMoveTint(Color? colour)
     {
         if (colour == moveTint) return;
@@ -138,7 +114,6 @@ public class BuildController : MonoBehaviour
         Highlight.Set(parts, colour);
     }
 
-    // Drops the moved object: first back to where it was, then really moved (which places it properly)
     private void CommitMove(System.Action move)
     {
         RestoreMovePreview();
@@ -146,7 +121,6 @@ public class BuildController : MonoBehaviour
         Cancel();
     }
 
-    // Shows the object at a cell while it's being moved
     private void Preview(Transform part, Vector2Int cell, Dir facing)
     {
         part.SetPositionAndRotation(FactoryGrid.Instance.CellCenter(cell), facing.ToRotation());
@@ -161,10 +135,10 @@ public class BuildController : MonoBehaviour
     void Update()
     {
         ghostsUsed = 0;
-        if (!ReferenceEquals(Moving, null) && Moving == null) Cancel();   // what was being moved got destroyed
+        if (!ReferenceEquals(Moving, null) && Moving == null) Cancel();
         if (!IsPlacing) { HideGhosts(); return; }
 
-        if (Time.timeScale == 0f) return;   // paused
+        if (Time.timeScale == 0f) return;
         bool overUI = GameUI.Instance.IsPointerOverUI(pointer);
         if (overUI && !dragging && !moveByDrag) { HideGhosts(); return; }
         if (!FactoryGrid.Instance.ScreenToCell(cam, pointer, out Vector2Int cell, out _)) { HideGhosts(); return; }
@@ -185,7 +159,6 @@ public class BuildController : MonoBehaviour
         HideUnusedGhosts();
     }
 
-    // ---------- Conveyors ----------
 
     private void UpdateConveyor(Vector2Int cell, bool clickedNow)
     {
@@ -212,11 +185,10 @@ public class BuildController : MonoBehaviour
             line.PaidPrice = cost;
             Shop.Instance.RegisterPurchase(Selected);
             player.PlayBuild();
-            Cancel();   // placed: back to normal
+            Cancel();
         }
     }
 
-    // ---------- Machines on a belt ----------
 
     private static string BeltProblem(ConveyorTile tile, ConveyorMachine ignore)
     {
@@ -243,7 +215,6 @@ public class BuildController : MonoBehaviour
         Finish(machine);
     }
 
-    // ---------- Automatic boxer ----------
 
     private void UpdateAtChute(Vector2Int cell, bool clickedNow)
     {
@@ -261,7 +232,6 @@ public class BuildController : MonoBehaviour
         Finish(boxer);
     }
 
-    // ---------- Buildings ----------
 
     private void UpdateBuilding(Vector2Int cell, bool clickedNow)
     {
@@ -280,18 +250,16 @@ public class BuildController : MonoBehaviour
         Finish(building);
     }
 
-    // ---------- Moving ----------
 
     private void UpdateMove(Vector2Int cell, bool clickedNow)
     {
         FactoryGrid grid = FactoryGrid.Instance;
         Dir facing = rotation;
         string problem = "";
-        System.Action move;   // what dropping it here does
+        System.Action move;
 
         if (Moving is ConveyorLine line)
         {
-            // The belt and every belt connected to it move together, so they stay connected
             List<ConveyorLine> group = line.Connected();
             Vector2Int offset = cell - moveGrabCell;
             foreach (ConveyorLine l in group)
@@ -314,7 +282,6 @@ public class BuildController : MonoBehaviour
         }
         else if (Moving is AutoBoxer boxer)
         {
-            // Onto another teapot's bin (or its own place, turned)
             FactoryChute chute = AutoBoxer.ChuteAt(cell);
             if (chute == null && cell == boxer.Cell) chute = boxer.Chute;
             if (chute == null) problem = "It has to go on a teapot's bin";
@@ -323,7 +290,6 @@ public class BuildController : MonoBehaviour
         }
         else if (Moving is GridBuilding building)
         {
-            // A teapot also needs room for its bin; anything else just a free cell (its own counts as free)
             FactoryChute teapot = building as FactoryChute;
             Component occupant = grid.GetOccupant(cell);
             bool free = teapot != null ? teapot.CanMoveTo(cell, facing) : grid.IsBuildable(cell) && (occupant == null || building.Owns(occupant));
@@ -335,7 +301,7 @@ public class BuildController : MonoBehaviour
         else { Cancel(); return; }
 
         bool valid = problem == "";
-        if (moveByDrag ? clickReleased : clickedNow)   // dropped here
+        if (moveByDrag ? clickReleased : clickedNow)
         {
             if (valid) CommitMove(move);
             else Fail($"Can't move the {Moving.DisplayName} there: {problem.ToLower()}.");
@@ -348,7 +314,6 @@ public class BuildController : MonoBehaviour
         Hint = $"Moving {what}: {how}{(valid ? "" : $"  ({problem})")}.   R: turn   Right click: put it back";
     }
 
-    // Turns a building a quarter turn where it stands (a chute needs room for its bin on the new side)
     public bool TryRotate(GridBuilding building, bool clockwise = true)
     {
         if (building == null || !building.CanMove) return false;
@@ -358,7 +323,6 @@ public class BuildController : MonoBehaviour
         return true;
     }
 
-    // ---------- Helpers ----------
 
     private bool Pay(ShopItem item)
     {
@@ -367,7 +331,6 @@ public class BuildController : MonoBehaviour
         return false;
     }
 
-    // Placed: pay, count it, and go back to normal
     private void Finish(FactoryComponent component)
     {
         component.PaidPrice = Selected.price;
@@ -389,7 +352,6 @@ public class BuildController : MonoBehaviour
         GameUI.Instance.Toast(text);
     }
 
-    // See-through block on a cell, with a small marker on the side it faces
     private void ShowGhost(Vector2Int cell, Dir facing, bool valid, float height)
     {
         GameObject ghost;

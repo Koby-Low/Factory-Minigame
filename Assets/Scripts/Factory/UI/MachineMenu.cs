@@ -1,10 +1,6 @@
 using UnityEngine;
 using UnityEngine.UIElements;
 
-// The small menu that opens next to the mouse when you click a machine or belt (Game.uxml). The selected thing is
-// tinted blue while it's open; only a selected thing can be dragged to move it (PlayerHands).
-// Buttons: Upgrades (the store's Upgrades tab), Move, Turn left / Turn right (buildings), Sell. A sorter also shows
-// which kinds of teacup go out of each exit.
 public class MachineMenu : MonoBehaviour
 {
     public static MachineMenu Instance { get; private set; }
@@ -37,7 +33,6 @@ public class MachineMenu : MonoBehaviour
         menu.style.display = DisplayStyle.None;
     }
 
-    // Opens the menu for this thing, next to the mouse (screen position, from the bottom left)
     public void Show(FactoryComponent target, Vector2 screenPosition)
     {
         Hide();
@@ -52,7 +47,6 @@ public class MachineMenu : MonoBehaviour
         sellButton.text = target.Refund > 0f ? $"Sell (+{target.Refund:0} €)" : "Remove";
         BuildSorterRules(target as Sorter);
 
-        // Next to the mouse, in UI coordinates (they start at the top left)
         Vector2 panelPosition = RuntimePanelUtils.ScreenToPanel(menu.panel, new Vector2(screenPosition.x, Screen.height - screenPosition.y));
         menu.style.left = panelPosition.x + 16f;
         menu.style.top = panelPosition.y - 16f;
@@ -69,7 +63,7 @@ public class MachineMenu : MonoBehaviour
     void Update()
     {
         if (menu.style.display == DisplayStyle.None) return;
-        if (Target == null) { Hide(); return; }   // it was sold or destroyed
+        if (Target == null) { Hide(); return; }
         status.text = Target.Status;
     }
 
@@ -82,7 +76,6 @@ public class MachineMenu : MonoBehaviour
         BuildController.Instance.BeginMove(target, cell, false);
     }
 
-    // The menu stays open, so you can keep turning
     private void Turn(bool clockwise)
     {
         if (Target is GridBuilding building && BuildController.Instance.TryRotate(building, clockwise))
@@ -96,7 +89,6 @@ public class MachineMenu : MonoBehaviour
         target.Remove();
     }
 
-    // A sorter: per exit, a toggle for each kind of teacup that goes out there
     private void BuildSorterRules(Sorter sorter)
     {
         sorterRules.Clear();

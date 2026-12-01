@@ -1,6 +1,5 @@
 using UnityEngine;
 
-// Keeps turning about the world's up axis (the spiral under a discounted or damaged teacup)
 public class Spinner : MonoBehaviour
 {
     public float degreesPerSecond = 90f;

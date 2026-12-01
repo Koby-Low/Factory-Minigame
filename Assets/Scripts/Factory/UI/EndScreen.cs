@@ -1,8 +1,6 @@
 using UnityEngine;
 using UnityEngine.UIElements;
 
-// The end screen (from the pause menu's End game): the score (all the money earned), the best score so far, and
-// the stats of this game, with a button back to the main menu. The best score is saved with PlayerPrefs.
 public class EndScreen : MonoBehaviour
 {
     public static EndScreen Instance { get; private set; }

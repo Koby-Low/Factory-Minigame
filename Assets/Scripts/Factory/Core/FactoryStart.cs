@@ -1,7 +1,5 @@
 using UnityEngine;
 
-// Builds what the factory starts with: a chute with a bin, one conveyor line to a shipping point, and a shredder.
-// (The box pile is placed in the scene; its cell is reserved here so nothing gets built on it.)
 public class FactoryStart : MonoBehaviour
 {
     [Header("Chute")]

@@ -1,11 +1,6 @@
 using UnityEngine;
 using UnityEngine.UIElements;
 
-// The game screen's HUD (Game.uxml), like the course's GameUI:
-//  - top left: the money, and "+10 €" under it for a moment after each sale
-//  - top middle: customer satisfaction: a smiley (sad when it's low), the meter in % and 5 segments, the level
-//  - top right: Pause; bottom left: Store
-//  - a short message at the top (Toast) and what a click would do at the bottom (the hint)
 public class GameUI : MonoBehaviour
 {
     public static GameUI Instance { get; private set; }
@@ -56,7 +51,6 @@ public class GameUI : MonoBehaviour
         Economy eco = Economy.Instance;
         moneyLabel.text = $"{eco.Money:0} €";
 
-        // Satisfaction: the meter (0-100) as % and as 5 segments that fill up
         float meter = eco.SatisfactionMeter;
         satisfactionLabel.text = $"{meter:0}%";
         levelLabel.text = $"Level {eco.SatisfactionLevel}";
@@ -70,14 +64,12 @@ public class GameUI : MonoBehaviour
         hintLabel.text = hint;
         hintLabel.style.display = string.IsNullOrEmpty(hint) ? DisplayStyle.None : DisplayStyle.Flex;
 
-        // Pop-ups fade out (unscaled time, so they also fade while paused)
         gainTimer -= Time.unscaledDeltaTime;
         gainLabel.style.opacity = Mathf.Clamp01(gainTimer / 0.4f);
         toastTimer -= Time.unscaledDeltaTime;
         toastLabel.style.opacity = Mathf.Clamp01(toastTimer / 0.4f);
     }
 
-    // "+10 €" under the money after a sale (red when it cost money)
     private void ShowGain(float money)
     {
         gainLabel.text = money >= 0f ? $"+{money:0.##} €" : $"-{-money:0.##} €";
@@ -91,7 +83,6 @@ public class GameUI : MonoBehaviour
         toastTimer = toastShowTime;
     }
 
-    // Is the mouse on a part of the UI you can click (so clicks there aren't for the factory)?
     public bool IsPointerOverUI(Vector2 screenPosition)
     {
         if (root.panel == null) return false;

@@ -1,19 +1,9 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-// What the player does with the mouse in the factory. Left click (the Click action):
-//  - empty hands: pick up a toy or a teacup, take a new teacup from the pile, or select a machine or belt
-//    (a short click opens its menu; dragging a machine that is already selected moves it)
-//  - holding a toy: click an empty teacup to put the toy in it
-//  - holding a teacup: click a belt to put it on there, or the pile to put it back
-//  - holding anything: click the shredder to shred it, or the floor to put it down there
-// Right click (the Drop action) puts down what you're holding at your feet.
-// Picking up and putting down needs the player close enough (reach) and plays the Grab animation.
-// Point, Click and Drop are called by the Player Input component.
 public class PlayerHands : MonoBehaviour
 {
     public static GameObject HeldObject { get; private set; }
-    // What a left click would do right now (shown at the bottom of the screen)
     public static string HoverHint { get; private set; } = "";
 
     [SerializeField] private Transform holdPoint;
@@ -26,7 +16,6 @@ public class PlayerHands : MonoBehaviour
     private Vector2 pointer;
     private bool clickHeld;
 
-    // A press on a machine or belt: letting go opens its menu, dragging an already selected one moves it
     private FactoryComponent pressed;
     private bool pressedWasSelected;
     private Vector2 pressPointer;
@@ -39,7 +28,6 @@ public class PlayerHands : MonoBehaviour
         if (cam == null) cam = Camera.main;
     }
 
-    // ---------- Input (Player Input component events) ----------
 
     public void Point(InputAction.CallbackContext context)
     {
@@ -65,15 +53,13 @@ public class PlayerHands : MonoBehaviour
         if (context.performed && held != null && !Blocked()) DropAt(transform.position + transform.forward * 2f + Vector3.up);
     }
 
-    // Building, paused, or the mouse is on the UI: the clicks aren't for the world
     private bool Blocked() => Time.timeScale == 0f || BuildController.Instance.IsPlacing || GameUI.Instance.IsPointerOverUI(pointer);
 
     void Update()
     {
-        if (held == null && HeldObject != null) HeldObject = null;   // what we carried was destroyed
+        if (held == null && HeldObject != null) HeldObject = null;
         if (Blocked()) { HoverHint = ""; return; }
 
-        // Pressed on an already selected machine and dragged: move it
         if (pressed != null && clickHeld && (pointer - pressPointer).magnitude > DragPixels)
         {
             if (pressedWasSelected && pressed.CanMove) BuildController.Instance.BeginMove(pressed, pressCell, true);
@@ -85,10 +71,9 @@ public class PlayerHands : MonoBehaviour
 
     void LateUpdate()
     {
-        if (held != null) held.transform.rotation = Quaternion.LookRotation(transform.forward, Vector3.up);   // carried upright
+        if (held != null) held.transform.rotation = Quaternion.LookRotation(transform.forward, Vector3.up);
     }
 
-    // ---------- Clicking ----------
 
     private void Press()
     {
@@ -99,7 +84,6 @@ public class PlayerHands : MonoBehaviour
         if (held != null) ClickWhileHolding(hit, t);
         else ClickEmptyHanded(hit, t);
 
-        // Pressing the selected machine again may start a move; pressing anything else deselects it
         pressedWasSelected = selected != null && pressed == selected;
         if (pressed != selected) MachineMenu.Instance.Hide();
     }
@@ -112,7 +96,6 @@ public class PlayerHands : MonoBehaviour
         if (toy != null && toy.Locked) toy = null;
         if (box != null && box.Locked) box = null;
 
-        // Not something to pick up: a machine, a belt (or the boxer's locked cup: selects the boxer)
         if (pile == null && toy == null && box == null) { PressComponentAt(t, hit.point); return; }
         if (!InReach(hit.point)) { TooFar(); return; }
 
@@ -139,7 +122,6 @@ public class PlayerHands : MonoBehaviour
 
         if (holdingToy && box != null)
         {
-            // The toy into an empty teacup
             if (!InReach(hit.point)) { TooFar(); return; }
             if (box.IsFilled || box.IsCatching) { Message("That teacup is already full."); return; }
             GameObject toy = LetGo();
@@ -153,7 +135,6 @@ public class PlayerHands : MonoBehaviour
         }
         else if (!holdingToy && t.GetComponentInParent<BoxPile>() != null && !held.GetComponent<Box>().IsFilled)
         {
-            // An empty teacup back on the pile
             if (!InReach(hit.point)) { TooFar(); return; }
             Destroy(LetGo());
         }
@@ -165,7 +146,7 @@ public class PlayerHands : MonoBehaviour
         }
         else if (SelectableAt(t) is FactoryComponent c && !(c is ConveyorLine))
         {
-            MachineMenu.Instance.Show(c, pointer);   // a machine's menu, still holding
+            MachineMenu.Instance.Show(c, pointer);
         }
         else
         {
@@ -181,7 +162,6 @@ public class PlayerHands : MonoBehaviour
         pressCell = FactoryGrid.Instance.WorldToCell(point);
     }
 
-    // The first thing under the mouse that isn't the player or what they carry
     private bool TryGetClicked(out RaycastHit result)
     {
         RaycastHit[] hits = Physics.RaycastAll(cam.ScreenPointToRay(pointer), 500f, ~0, QueryTriggerInteraction.Ignore);
@@ -197,7 +177,6 @@ public class PlayerHands : MonoBehaviour
         return false;
     }
 
-    // The same choices as the clicks above, as a sentence for the hint at the bottom of the screen
     private string Describe(RaycastHit hit)
     {
         Transform t = hit.collider.transform;
@@ -223,7 +202,6 @@ public class PlayerHands : MonoBehaviour
         return (holdingToy ? "Click: drop the hat here" : "Click: put the teacup down here") + far + drop;
     }
 
-    // The belt clicked (directly, or through a cup riding on it), unless a machine is in the way
     private static ConveyorTile BeltAt(Transform t, Box box)
     {
         if (t.GetComponentInParent<ConveyorMachine>() != null) return null;
@@ -232,7 +210,6 @@ public class PlayerHands : MonoBehaviour
         return tile;
     }
 
-    // What a click on this selects: a machine, a belt's machine or line, or a building
     private static FactoryComponent SelectableAt(Transform t)
     {
         ConveyorMachine machine = t.GetComponentInParent<ConveyorMachine>();
@@ -242,9 +219,7 @@ public class PlayerHands : MonoBehaviour
         return t.GetComponentInParent<FactoryComponent>();
     }
 
-    // ---------- Holding ----------
 
-    // Carried in front of the player: no physics while held
     private void Hold(GameObject obj)
     {
         if (obj.TryGetComponent(out SpoutLaunch launch)) launch.CancelAndRestoreScale();
@@ -257,7 +232,6 @@ public class PlayerHands : MonoBehaviour
         player.PlayGrab();
     }
 
-    // Lets go of what's carried (it stays where it is, with physics again) and returns it
     private GameObject LetGo()
     {
         GameObject obj = held;
@@ -285,7 +259,6 @@ public class PlayerHands : MonoBehaviour
         Hold(obj);
     }
 
-    // ---------- Helpers ----------
 
     private bool InReach(Vector3 point)
     {

@@ -1,7 +1,5 @@
 using UnityEngine;
 
-// One type of toy (for now only the top hat). Every toy of a type is worth the same, unless it's reduced, damaged or
-// golden.
 [CreateAssetMenu(fileName = "New Toy", menuName = "Toy Factory/Toy Definition")]
 public class ToyDefinition : ScriptableObject
 {

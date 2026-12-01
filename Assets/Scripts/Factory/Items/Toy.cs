@@ -3,12 +3,11 @@ using UnityEngine;
 public enum ToyQuality
 {
     Normal,
-    Reduced,   // small defect, worth a little less
-    Damaged,   // big defect (a part is missing), costs money when sold
-    Golden,    // rare, worth a lot more
+    Reduced,
+    Damaged,
+    Golden,
 }
 
-// On the root of a toy prefab. A toy keeps the quality it was made with; it never changes afterwards.
 public class Toy : MonoBehaviour
 {
     [SerializeField] private ToyDefinition definition;
@@ -21,10 +20,9 @@ public class Toy : MonoBehaviour
     void Awake()
     {
         BaseScale = transform.localScale;
-        FactoryLayers.SetItemLayer(gameObject);   // the player walks through toys
+        FactoryLayers.SetItemLayer(gameObject);
     }
 
-    // Changes its looks to match its quality
     public void SetQuality(ToyQuality quality)
     {
         Quality = quality;

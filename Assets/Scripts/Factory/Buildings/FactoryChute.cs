@@ -1,9 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// The teapot: every so often a toy (a top hat) slides out of its spout, small, grows once it's out and falls into
-// the bin in front of it (the cell it faces). Put an automatic boxer on the bin and each toy goes into the boxer's
-// teacup instead. A second teapot is an endgame item in the store.
 public class FactoryChute : GridBuilding
 {
     [Header("Toys")]
@@ -33,14 +30,13 @@ public class FactoryChute : GridBuilding
     public ChuteBin Bin { get; private set; }
     public AutoBoxer Boxer { get; set; }
     public Transform Spout => spout;
-    public override bool CanRemove => PaidPrice > 0f;   // the starting chute stays
+    public override bool CanRemove => PaidPrice > 0f;
 
     private float timer;
 
     private const int SpeedLevels = 10;
     private float Interval => IntervalAt(UpgradeLevel(0));
     private float IntervalAt(int level) => Upgrade.Curve(baseInterval, fastestInterval, level, SpeedLevels);
-    // How fast the pour and the toy's way out play (1 = normal; smaller when it's upgraded to make toys quickly)
     public float Tempo => Mathf.Clamp(Interval / 1.6f, 0.25f, 1f);
 
     private const int ValueLevels = 10;
@@ -55,8 +51,6 @@ public class FactoryChute : GridBuilding
         new Upgrade("Hat value", ValueLevels, 60f, 1.8f, level => $"a good hat sells for {BaseHatValue * ValueAt(level):0.##} €"),
     };
 
-    // What every hat is worth compared to its base value (x1, more with the shared Hat value upgrade). Economy uses
-    // it when a cup is sold.
     public static float HatValueMultiplier()
     {
         foreach (FactoryComponent c in All)
@@ -79,7 +73,6 @@ public class FactoryChute : GridBuilding
         return grid.IsFree(cell) && grid.IsFree(cell + facing.Offset());
     }
 
-    // Like CanPlaceAt, but its own cells (where it stands now) count as free
     public bool CanMoveTo(Vector2Int cell, Dir facing)
     {
         FactoryGrid grid = FactoryGrid.Instance;
@@ -89,7 +82,6 @@ public class FactoryChute : GridBuilding
 
     public override bool Owns(Component occupant) => occupant == this || (occupant != null && (occupant == Bin || occupant == Boxer));
 
-    // The automatic boxer on its bin moves along
     public override List<Transform> MoveParts()
     {
         var parts = base.MoveParts();
@@ -97,7 +89,6 @@ public class FactoryChute : GridBuilding
         return parts;
     }
 
-    // The bin (or automatic boxer) moves along with the chute
     public override void MoveTo(Vector2Int cell, Dir facing)
     {
         FactoryGrid grid = FactoryGrid.Instance;
@@ -136,19 +127,17 @@ public class FactoryChute : GridBuilding
 
         if (Boxer != null)
         {
-            if (!Boxer.CanTake) return;   // its teacup isn't ready: wait
+            if (!Boxer.CanTake) return;
             Boxer.Take(this, toy, quality);
         }
         else
         {
-            if (Bin == null || Bin.CountToys() >= binCapacity) return;   // bin is full: wait
+            if (Bin == null || Bin.CountToys() >= binCapacity) return;
             SpawnToy(toy, quality);
         }
         timer = 0f;
     }
 
-    // The teapot lifts and tips forward while the toy comes out of the spout (the Pour state of its Animator).
-    // When it's upgraded to make toys quickly, the pour plays faster too.
     public void PlayPour()
     {
         FactoryAudio.Play(FactoryAudio.Sound.HatSpawn, spout.position);
@@ -159,10 +148,9 @@ public class FactoryChute : GridBuilding
 
     void Start()
     {
-        MagicFx.Shimmer(spout, Vector3.zero, 1.5f, 0.15f);   // a little magic steam
+        MagicFx.Shimmer(spout, Vector3.zero, 1.5f, 0.15f);
     }
 
-    // A toy comes out of the spout and falls into the bin
     public void SpawnToy(ToyDefinition toy, ToyQuality quality)
     {
         GameObject go = CreateToy(toy, quality, spout.position, spout.rotation);
@@ -172,7 +160,6 @@ public class FactoryChute : GridBuilding
         SpoutLaunch.ToLanding(go, spout, landAt, Tempo);
     }
 
-    // Makes a toy of that type and quality (it isn't launched anywhere yet)
     public GameObject CreateToy(ToyDefinition toy, ToyQuality quality, Vector3 position, Quaternion rotation)
     {
         if (toy == null || toy.prefab == null) return null;

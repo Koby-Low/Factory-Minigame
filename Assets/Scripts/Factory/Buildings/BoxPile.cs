@@ -1,6 +1,5 @@
 using UnityEngine;
 
-// The pile of empty teacups in the corner. Free and endless: click it to take a cup.
 public class BoxPile : FactoryComponent
 {
     public static BoxPile Instance { get; private set; }

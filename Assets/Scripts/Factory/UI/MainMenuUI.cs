@@ -2,7 +2,6 @@ using UnityEngine;
 using UnityEngine.UIElements;
 using UnityEngine.SceneManagement;
 
-// The main menu (the course's UIController): Start, Credits and Quit.
 public class MainMenuUI : MonoBehaviour
 {
     private Button startButton, creditsButton, quitButton;

@@ -3,9 +3,6 @@ using UnityEngine.UIElements;
 using UnityEngine.SceneManagement;
 using UnityEngine.InputSystem;
 
-// The pause menu (based on the course's PauseController): Esc or the Pause button stops the game
-// (Time.timeScale = 0) and shows Resume and End game (the end screen with your score, then back to the main menu;
-// Quit is in the main menu). The game also starts paused, behind the How to play screen, until you click Start.
 public class PauseController : MonoBehaviour
 {
     public static PauseController Instance { get; private set; }
@@ -35,7 +32,6 @@ public class PauseController : MonoBehaviour
         endGameButton.clicked += EndGame;
         startButton.clicked += ResumeGame;
 
-        // Start paused, with How to play on screen
         pauseMenu.style.display = DisplayStyle.None;
         isPaused = true;
         Time.timeScale = 0f;
@@ -57,7 +53,7 @@ public class PauseController : MonoBehaviour
 
     public void TogglePause()
     {
-        if (EndScreen.Instance.IsShowing) return;   // the game is over
+        if (EndScreen.Instance.IsShowing) return;
         if (isPaused)
             ResumeGame();
         else
@@ -76,7 +72,6 @@ public class PauseController : MonoBehaviour
         intro.style.display = DisplayStyle.None;
     }
 
-    // Ends the game: the end screen with the stats (the game stays paused behind it)
     void EndGame()
     {
         pauseMenu.style.display = DisplayStyle.None;

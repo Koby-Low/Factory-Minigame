@@ -1,12 +1,12 @@
-<ui:UXML xmlns:ui="UnityEngine.UIElements">
-    <Style src="Wonderland.uss" />
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/Factory/UI/Wonderland.uss?fileID=7433441132597879392&amp;guid=4c4be0acecbcb4fb6a2d605c85ff98bc&amp;type=3#Wonderland"/>
     <ui:VisualElement class="overlay" style="background-color: rgba(42, 22, 48, 0.35);">
         <ui:VisualElement class="panel" style="align-items: center;">
-            <ui:Label text="Credits" class="title" />
+            <ui:Label text="Credits" class="title"/>
             <ui:ScrollView style="max-height: 640px;">
-                <ui:Label class="credits-text" text="&lt;b&gt;Made by&lt;/b&gt;&#10;[Group name and members]: design, 3D models (teapot, teacup, top hat, playing card, Cheshire Cat splitter, clock merger, looking-glass, tree shredder), UI design, sounds&#10;&#10;&lt;b&gt;Code&lt;/b&gt;&#10;Written with the help of Claude (Anthropic), a generative AI coding assistant, based on the scripts from the Game Frameworks course. See the project report.&#10;&#10;&lt;b&gt;Character&lt;/b&gt;&#10;Lumberjack character: [source and licence]&#10;&#10;&lt;b&gt;Animations&lt;/b&gt;&#10;Human Basic Motions FREE and Human Crafting Animations FREE, by Kevin Iglesias (Unity Asset Store)&#10;&#10;&lt;b&gt;Textures&lt;/b&gt;&#10;Moss 004 (walls), ambientCG.com, CC0&#10;Playing card faces: PNG-cards 1.3 [source and licence]&#10;&#10;&lt;b&gt;Icons&lt;/b&gt;&#10;Coins, Storefront, Pause, Smiley icons: [icon set and licence]&#10;&#10;&lt;b&gt;Sounds&lt;/b&gt;&#10;Footsteps, playing card, doors, mirror, hat and ambient sounds: [sources and licences]&#10;&#10;&lt;b&gt;Made with&lt;/b&gt;&#10;Unity 6, Cinemachine, the Input System and UI Toolkit" />
+                <ui:Label text="&lt;b&gt;Made by&lt;/b&gt;&#10;[Kobe Lauwers and Lucia Hossainova]: design, 3D models (teapot, teacup, top hat, playing card, Cheshire Cat splitter, clock merger, looking-glass, tree shredder), UI design, sounds&#10;&#10;&lt;b&gt;Code&lt;/b&gt;&#10;Written with the help of Claude (Anthropic), a generative AI coding assistant, based on the scripts from the Game Frameworks course. See the project report.&#10;&#10;&lt;b&gt;Character&lt;/b&gt;&#10;Lumberjack character: Lumberjack character rigged UE compatible skeleton, ArtVit (Unity Asset Store)&#10;&#10;&lt;b&gt;Animations&lt;/b&gt;&#10;Human Basic Motions FREE and Human Crafting Animations FREE, by Kevin Iglesias (Unity Asset Store)&#10;&#10;&lt;b&gt;Textures&lt;/b&gt;&#10;Moss 004 (walls), ambientCG.com, CC0&#10;Playing card faces: PNG-cards 1.3 &#10;&#10;&lt;b&gt;Icons&lt;/b&gt;&#10;Coins, Storefront, Pause, Smiley icons, Phosphor Icons&#10;&#10;&lt;b&gt;Sounds&lt;/b&gt;&#10;Footsteps, playing card, doors, mirror, hat and ambient sounds: &#10;&#10;&lt;b&gt;Made with&lt;/b&gt;&#10;Unity 6, Cinemachine, the Input System and UI Toolkit" class="credits-text"/>
             </ui:ScrollView>
-            <ui:Button name="back-button" text="Back" class="menu-button" style="margin-top: 16px;" />
+            <ui:Button name="back-button" text="Back" class="menu-button" style="margin-top: 16px;"/>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

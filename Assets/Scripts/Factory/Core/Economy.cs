@@ -1,7 +1,6 @@
 using System;
 using UnityEngine;
 
-// Money, earnings and customer satisfaction.
 public class Economy : MonoBehaviour
 {
     public static Economy Instance { get; private set; }
@@ -41,14 +40,12 @@ public class Economy : MonoBehaviour
     public float SatisfactionMeter { get; private set; }
     public float LevelMultiplier => Mathf.Max(0.1f, 1f + earningsPerLevel * (SatisfactionLevel - 1));
 
-    public event Action<float> Sold;              // a cup was sold for this much (can be negative)
+    public event Action<float> Sold;
 
-    // ---------- Stats for the end screen ----------
-    // The score is TotalEarned: all the money ever made by selling. The best score is saved between games.
     public float Score => TotalEarned;
     public static float HighScore => PlayerPrefs.GetFloat("HighScore", 0f);
     public int CupsSold { get; private set; }
-    public int GoodSold { get; private set; }      // normal and golden toys
+    public int GoodSold { get; private set; }
     public int GoldenSold { get; private set; }
     public int ReducedSold { get; private set; }
     public int DamagedSold { get; private set; }
@@ -56,7 +53,6 @@ public class Economy : MonoBehaviour
     public int BestLevel { get; private set; }
     public float PlayTime => Time.time - startTime;
 
-    // Saves the score if it beats the best one; true if it did
     public bool SaveHighScore()
     {
         if (Score <= HighScore) return false;
@@ -77,7 +73,6 @@ public class Economy : MonoBehaviour
         startTime = Time.time;
     }
 
-    // ---------- Money ----------
 
     public bool CanAfford(float cost) => Money >= cost;
 
@@ -90,16 +85,13 @@ public class Economy : MonoBehaviour
 
     public void AddMoney(float amount) => Money += amount;
 
-    // Money from selling also counts towards the total (the score)
     private void Earn(float amount)
     {
         Money += amount;
         TotalEarned += amount;
     }
 
-    // ---------- Selling ----------
 
-    // What a box sells for, and how it changes customer satisfaction
     public void Evaluate(Box box, out float money, out float satisfaction)
     {
         money = 0f;
@@ -107,11 +99,11 @@ public class Economy : MonoBehaviour
         if (box == null) return;
         if (box.ContentsToy == null)
         {
-            satisfaction = emptyBoxSatisfaction;   // customers really don't like getting an empty box
+            satisfaction = emptyBoxSatisfaction;
             return;
         }
 
-        float value = box.ContentsToy.value * FactoryChute.HatValueMultiplier();   // with the Hat value upgrade
+        float value = box.ContentsToy.value * FactoryChute.HatValueMultiplier();
         switch (box.ContentsQuality)
         {
             case ToyQuality.Golden:
@@ -136,7 +128,6 @@ public class Economy : MonoBehaviour
         money = Mathf.Round(money * 100f) / 100f;
     }
 
-    // Sells a box (called by a shipping point). Returns the money it made.
     public float Sell(Box box)
     {
         Evaluate(box, out float money, out float satisfaction);
@@ -160,7 +151,6 @@ public class Economy : MonoBehaviour
         }
     }
 
-    // ---------- Customer satisfaction ----------
 
     public void ChangeSatisfaction(float amount)
     {

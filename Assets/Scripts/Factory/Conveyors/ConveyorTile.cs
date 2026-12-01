@@ -1,12 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// One grid cell of conveyor belt. Boxes come in on one side (InSide) and leave on another (OutSide):
-// straight if those are opposite, a bend otherwise. A machine (splitter, merger, sorter) can sit on a straight tile
-// and decide where boxes go.
-//
-// Boxes follow a path from the middle of the entry edge to the centre of the cell, then to the middle of the exit
-// edge. They queue up behind each other: when the line is stopped or blocked they bunch up close together.
 public class ConveyorTile : MonoBehaviour
 {
     public Vector2Int Cell { get; private set; }
@@ -15,7 +9,6 @@ public class ConveyorTile : MonoBehaviour
     public ConveyorLine Line { get; private set; }
     public ConveyorMachine Machine { get; set; }
 
-    // Front (furthest along) first
     public readonly List<ConveyorItem> Items = new List<ConveyorItem>();
 
     public bool IsStraight => InSide == OutSide.Opposite();
@@ -38,7 +31,6 @@ public class ConveyorTile : MonoBehaviour
         BuildVisuals();
     }
 
-    // A new belt was joined onto this end piece: it now takes boxes in / sends them out on other sides
     public void SetSides(Dir inSide, Dir outSide)
     {
         InSide = inSide;
@@ -52,7 +44,6 @@ public class ConveyorTile : MonoBehaviour
         }
     }
 
-    // The line was moved: this tile now sits on another cell (its visuals moved with the line)
     public void Relocate(Vector2Int cell)
     {
         Cell = cell;
@@ -60,11 +51,9 @@ public class ConveyorTile : MonoBehaviour
         FactoryGrid.Instance.Occupy(cell, this);
     }
 
-    // ---------- Connections ----------
 
     public bool AcceptsFrom(Dir side) => Machine != null ? Machine.AcceptsFrom(side) : side == InSide;
 
-    // What's on the other side of an edge: another belt that takes boxes from here, or a building that does
     public bool TryGetOutput(Dir side, out ConveyorTile tile, out IItemReceiver receiver)
     {
         tile = null;
@@ -77,7 +66,6 @@ public class ConveyorTile : MonoBehaviour
 
     public bool HasOutput(Dir side) => TryGetOutput(side, out _, out _);
 
-    // Is there room for another box right at the entry of this tile?
     public bool HasRoomAtEntry(float itemLength, float atProgress)
     {
         if (Items.Count == 0) return true;
@@ -85,7 +73,6 @@ public class ConveyorTile : MonoBehaviour
         return rear.Progress - atProgress >= ConveyorSystem.Instance.Spacing(itemLength, rear.Length);
     }
 
-    // ---------- Path ----------
 
     public Vector3 EdgePoint(Dir side) => Center + side.ToVector3() * Half;
 
@@ -102,11 +89,10 @@ public class ConveyorTile : MonoBehaviour
         return Vector3.Lerp(Center, exit, Mathf.Clamp01((item.Progress - Half) / Half));
     }
 
-    // Closest point along this tile's path to a world position (for putting a box down by hand)
     public float ProgressNear(Vector3 world)
     {
         Vector3 entry = EdgePoint(InSide), exit = EdgePoint(OutSide);
-        float a = ProjectOnSegment(world, entry, Center), b = ProjectOnSegment(world, Center, exit);   // 0..1 along each half
+        float a = ProjectOnSegment(world, entry, Center), b = ProjectOnSegment(world, Center, exit);
         Vector3 flat = new Vector3(world.x, Center.y, world.z);
         bool firstHalf = (flat - Vector3.Lerp(entry, Center, a)).sqrMagnitude < (flat - Vector3.Lerp(Center, exit, b)).sqrMagnitude;
         return firstHalf ? a * Half : Half + b * Half;
@@ -121,9 +107,7 @@ public class ConveyorTile : MonoBehaviour
         return Mathf.Clamp01(Vector3.Dot(ap, ab) / Mathf.Max(ab.sqrMagnitude, 1e-6f));
     }
 
-    // ---------- Items ----------
 
-    // Puts a box on this tile (keeps the queue in order). Returns false if there's no room there.
     public bool TryInsert(ConveyorItem item, Dir entrySide, float progress)
     {
         ConveyorSystem sys = ConveyorSystem.Instance;
@@ -160,7 +144,6 @@ public class ConveyorTile : MonoBehaviour
         item.OnTakenOff(makePhysical);
     }
 
-    // Moves the boxes on this tile; called every frame by the ConveyorSystem
     public void Tick(float dt)
     {
         if (Items.Count == 0) return;
@@ -172,16 +155,14 @@ public class ConveyorTile : MonoBehaviour
         {
             ConveyorItem item = Items[i];
             if (item == null) { Items.RemoveAt(i); i--; continue; }
-            if (item.LastMovedFrame == frame) continue;   // already moved this frame (came from another tile)
+            if (item.LastMovedFrame == frame) continue;
             item.LastMovedFrame = frame;
 
             float target = item.Progress + speed * dt;
             float limit = float.PositiveInfinity;
 
-            // Keep a gap to the box in front on this tile
             if (i > 0) limit = Items[i - 1].Progress - sys.Spacing(item.Length, Items[i - 1].Length);
 
-            // A machine decides the way out when the box reaches the middle
             if (!item.ExitDecided && target >= Half)
             {
                 Dir? exit = Machine != null ? Machine.ChooseExit(item) : OutSide;
@@ -192,7 +173,7 @@ public class ConveyorTile : MonoBehaviour
                 }
                 else
                 {
-                    limit = Mathf.Min(limit, Half);   // nowhere to go yet: wait in the middle
+                    limit = Mathf.Min(limit, Half);
                 }
             }
 
@@ -200,7 +181,6 @@ public class ConveyorTile : MonoBehaviour
             ConveyorTile next = null;
             if (item.ExitDecided && i == 0)
             {
-                // Front box: look past the end of the tile
                 if (TryGetOutput(item.ExitSide, out next, out IItemReceiver receiver))
                 {
                     if (next != null)
@@ -219,12 +199,12 @@ public class ConveyorTile : MonoBehaviour
                     }
                     else
                     {
-                        limit = Mathf.Min(limit, Length);   // waits at the edge until the building takes it
+                        limit = Mathf.Min(limit, Length);
                     }
                 }
                 else
                 {
-                    limit = Mathf.Min(limit, Length - item.Length * 0.5f);   // end of the belt
+                    limit = Mathf.Min(limit, Length - item.Length * 0.5f);
                 }
             }
             else if (item.ExitDecided && Length - item.Progress < item.Length && !HasOutput(item.ExitSide))
@@ -242,7 +222,6 @@ public class ConveyorTile : MonoBehaviour
                 if (Machine != null) Machine.OnItemAtCenter(item);
             }
 
-            // Onto the next tile
             if (next != null && item.Progress >= Length)
             {
                 Items.RemoveAt(i);
@@ -253,7 +232,7 @@ public class ConveyorTile : MonoBehaviour
                 item.PassedCenter = false;
                 item.ExitDecided = next.Machine == null;
                 item.ExitSide = next.OutSide;
-                next.Items.Add(item);   // it's the rearmost box there
+                next.Items.Add(item);
                 item.SetPose(next.PathPoint(item, out Vector3 nd), nd, dt);
                 continue;
             }
@@ -262,7 +241,6 @@ public class ConveyorTile : MonoBehaviour
         }
     }
 
-    // ---------- Removing ----------
 
     public void Dismantle()
     {
@@ -275,14 +253,9 @@ public class ConveyorTile : MonoBehaviour
         if (ConveyorSystem.Instance != null) ConveyorSystem.Instance.Unregister(this);
     }
 
-    // ---------- Colliders ----------
 
     private GameObject blocker;
 
-    // The tile has no visuals (its line's CardRibbon draws the cards), just colliders:
-    // - a whole-cell collider for clicking, on the Items layer, which the player walks through
-    // - the "deck": boxes the shape of the cards (an L for a bend) on the Default layer, so the player can't walk over
-    //   the belt, and toys or teacups dropped on it land on the cards
     private void BuildVisuals()
     {
         ConveyorSystem sys = ConveyorSystem.Instance;
@@ -302,7 +275,6 @@ public class ConveyorTile : MonoBehaviour
         AddDeckHalf(OutSide, width, height);
     }
 
-    // From just behind the centre to the edge on that side
     private void AddDeckHalf(Dir side, float width, float height)
     {
         Vector3 dir = side.ToVector3();

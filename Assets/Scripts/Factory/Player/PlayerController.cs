@@ -1,10 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-// Third-person movement (based on the course's PlayerController). WASD moves relative to the camera and the
-// character turns to face the way it walks; Shift runs; Space jumps (over the belts, for example).
-// Move, Sprint and Jump are called by the Player Input component (Events > Player).
-// It also drives the Animator: Speed (idle / walk / run blend tree), and the Jump, Grab and Build triggers.
 [RequireComponent(typeof(Rigidbody))]
 public class PlayerController : MonoBehaviour
 {
@@ -37,10 +33,9 @@ public class PlayerController : MonoBehaviour
     {
         rb = GetComponent<Rigidbody>();
         animator = GetComponentInChildren<Animator>();
-        rb.constraints = RigidbodyConstraints.FreezeRotation;   // it can't tip over
+        rb.constraints = RigidbodyConstraints.FreezeRotation;
         if (cameraTransform == null && Camera.main != null) cameraTransform = Camera.main.transform;
 
-        // Cups, toys and belts (the Items layer) don't push the player around
         int playerLayer = FactoryLayers.Player, itemLayer = FactoryLayers.Items;
         if (playerLayer >= 0)
         {
@@ -49,7 +44,6 @@ public class PlayerController : MonoBehaviour
         }
     }
 
-    // ---------- Input (Player Input component events) ----------
 
     public void Move(InputAction.CallbackContext context)
     {
@@ -58,7 +52,7 @@ public class PlayerController : MonoBehaviour
 
     public void Sprint(InputAction.CallbackContext context)
     {
-        isSprinting = context.ReadValueAsButton();   // true while held
+        isSprinting = context.ReadValueAsButton();
     }
 
     public void Jump(InputAction.CallbackContext context)
@@ -69,7 +63,6 @@ public class PlayerController : MonoBehaviour
         if (animator != null) animator.SetTrigger(JumpHash);
     }
 
-    // ---------- Animations started by other scripts ----------
 
     public void PlayGrab()
     {
@@ -81,11 +74,9 @@ public class PlayerController : MonoBehaviour
         if (animator != null) animator.SetTrigger(BuildHash);
     }
 
-    // ---------- Moving ----------
 
     void FixedUpdate()
     {
-        // Camera-relative directions on the floor
         Vector3 forward = cameraTransform.forward;
         Vector3 right = cameraTransform.right;
         forward.y = 0f;
@@ -95,7 +86,6 @@ public class PlayerController : MonoBehaviour
         Vector3 movement = forward * moveInput.y + right * moveInput.x;
         if (movement.sqrMagnitude > 1f) movement.Normalize();
 
-        // Ease the horizontal velocity towards the target; keep the vertical velocity for jumping and gravity
         Vector3 target = movement * (isSprinting ? runSpeed : walkSpeed);
         Vector3 velocity = rb.linearVelocity;
         Vector3 horizontal = Vector3.MoveTowards(new Vector3(velocity.x, 0f, velocity.z), target, acceleration * Time.fixedDeltaTime);
@@ -115,7 +105,6 @@ public class PlayerController : MonoBehaviour
         animator.SetFloat(SpeedHash, new Vector3(v.x, 0f, v.z).magnitude, animDampTime, Time.deltaTime);
     }
 
-    // Standing on something (the floor, or the top of a belt after a jump): touching it from above, not a wall
     void OnCollisionStay(Collision collision)
     {
         foreach (ContactPoint contact in collision.contacts)

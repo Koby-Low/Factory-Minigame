@@ -1,10 +1,5 @@
 using UnityEngine;
 
-// Little Wonderland sparkles, made from three particle prefabs (set up in the Particle System inspector):
-//  - Burst: a quick puff (a teacup landing on the cards, a hat popping out of the spout)
-//  - Shimmer: a gentle sparkle that stays somewhere (the teapot's spout)
-//  - Trail: sparkles left in the air behind something flying (the boxer's teacup)
-// Lives on the Factory object; the static methods can be called from anywhere.
 public class MagicFx : MonoBehaviour
 {
     public static MagicFx Instance { get; private set; }
@@ -15,7 +10,6 @@ public class MagicFx : MonoBehaviour
 
     void Awake() => Instance = this;
 
-    // A one-off puff of sparkles (the prefab destroys itself when it's done)
     public static void Burst(Vector3 position, int count = 14, float radius = 0.3f, float speed = 1.2f)
     {
         if (Instance == null || Instance.burstPrefab == null) return;
@@ -27,7 +21,6 @@ public class MagicFx : MonoBehaviour
         ps.Emit(count);
     }
 
-    // A shimmer that keeps going (rate = sparkles per second), following its parent
     public static ParticleSystem Shimmer(Transform parent, Vector3 localPosition, float rate, float radius)
     {
         if (Instance == null || Instance.shimmerPrefab == null) return null;
@@ -40,7 +33,6 @@ public class MagicFx : MonoBehaviour
         return ps;
     }
 
-    // Sparkles left behind by something moving (rate = sparkles per second)
     public static ParticleSystem Trail(Transform parent, float rate)
     {
         if (Instance == null || Instance.trailPrefab == null) return null;
@@ -50,7 +42,6 @@ public class MagicFx : MonoBehaviour
         return ps;
     }
 
-    // Stops a shimmer or trail; its last sparkles fade where they are, then it's removed
     public static void StopAndForget(ParticleSystem ps)
     {
         if (ps == null) return;

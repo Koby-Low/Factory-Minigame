@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// The factory floor as a grid. Everything that's built takes up one cell, inside the hall.
 public class FactoryGrid : MonoBehaviour
 {
     public static FactoryGrid Instance { get; private set; }
@@ -14,7 +13,6 @@ public class FactoryGrid : MonoBehaviour
 
     public float CellSize => cellSize;
 
-    // What's built in each cell (a building, a conveyor tile, a chute's bin, ...)
     private readonly Dictionary<Vector2Int, Component> occupants = new Dictionary<Vector2Int, Component>();
 
     void Awake()
@@ -22,7 +20,6 @@ public class FactoryGrid : MonoBehaviour
         Instance = this;
     }
 
-    // ---------- Cells and positions ----------
 
     public Vector3 CellCenter(Vector2Int cell)
     {
@@ -35,7 +32,6 @@ public class FactoryGrid : MonoBehaviour
         return new Vector2Int(Mathf.FloorToInt(local.x / cellSize), Mathf.FloorToInt(local.z / cellSize));
     }
 
-    // Where the mouse points at the floor
     public bool ScreenToCell(Camera cam, Vector2 screenPos, out Vector2Int cell, out Vector3 world)
     {
         Ray ray = cam.ScreenPointToRay(screenPos);
@@ -51,13 +47,11 @@ public class FactoryGrid : MonoBehaviour
         return false;
     }
 
-    // ---------- Building space ----------
 
     public bool IsBuildable(Vector2Int cell) => hall.Contains(cell);
 
     public bool IsFree(Vector2Int cell) => IsBuildable(cell) && !occupants.ContainsKey(cell);
 
-    // ---------- Occupancy ----------
 
     public void Occupy(Vector2Int cell, Component who) => occupants[cell] = who;
 

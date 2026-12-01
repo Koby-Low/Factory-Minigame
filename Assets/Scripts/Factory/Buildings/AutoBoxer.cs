@@ -2,9 +2,6 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-// Placed on a teapot's bin (where the hats land). A teacup waits on its saucer under the spout; the teapot sends
-// its next hat into that cup, and the filled cup then flies in an arc onto the conveyor on the side the boxer faces.
-// A new cup appears on the saucer a moment later (faster with the Boxing speed upgrade).
 public class AutoBoxer : GridBuilding
 {
     [SerializeField] private Box boxPrefab;
@@ -20,20 +17,17 @@ public class AutoBoxer : GridBuilding
     public FactoryChute Chute { get; private set; }
     public int Boxed { get; private set; }
 
-    private Box cup;                // waiting on the saucer
-    private bool hatOnTheWay;       // the teapot is sending a hat into the cup
+    private Box cup;
+    private bool hatOnTheWay;
     private Box flyingCup;
     private float refillTimer;
-    // Toys that were lying in the bin when the boxer was placed: they go into cups first
     private readonly Queue<(ToyDefinition toy, ToyQuality quality)> pending = new Queue<(ToyDefinition, ToyQuality)>();
 
     private const int SpeedLevels = 6;
     private float BoxTime => BoxTimeAt(UpgradeLevel(0));
     private float BoxTimeAt(int level) => Upgrade.Curve(baseBoxTime, fastestBoxTime, level, SpeedLevels);
-    // The filled cup flies faster when the boxer is upgraded, so it keeps up
     private float FlightTime => flightTime * Mathf.Clamp(BoxTime / baseBoxTime, 0.35f, 1f);
 
-    // The teapot may send a hat
     public bool CanTake => cup != null && !cup.IsFilled && !cup.IsCatching && !hatOnTheWay && pending.Count == 0;
 
     public override string GroupName => "Automatic boxers";
@@ -55,7 +49,6 @@ public class AutoBoxer : GridBuilding
         }
     }
 
-    // Can only go where a teapot's bin is
     public static FactoryChute ChuteAt(Vector2Int cell)
     {
         ChuteBin bin = FactoryGrid.Instance.Get<ChuteBin>(cell);
@@ -67,7 +60,6 @@ public class AutoBoxer : GridBuilding
         Chute = chute;
         chute.Boxer = this;
 
-        // Toys already lying in the bin go in first
         if (chute.Bin != null)
         {
             foreach (GameObject toyObject in chute.Bin.GetToys())
@@ -82,7 +74,6 @@ public class AutoBoxer : GridBuilding
         if (cup == null) SpawnCup();
     }
 
-    // The teapot sends this hat into the waiting cup
     public void Take(FactoryChute chute, ToyDefinition toy, ToyQuality quality)
     {
         Box target = cup;
@@ -99,12 +90,11 @@ public class AutoBoxer : GridBuilding
                 target.PutInDirectly(arrived);
                 MagicFx.Burst(target.ContentsPoint, 12, 0.3f, 1f);
             }
-            else if (Chute != null) { Destroy(arrived); Chute.SpawnToy(toy, quality); }   // the cup went away: back out of the spout
+            else if (Chute != null) { Destroy(arrived); Chute.SpawnToy(toy, quality); }
             else Destroy(arrived);
         }, chute.Tempo);
     }
 
-    // Moves it onto another teapot's bin, facing a new way
     public void MoveToChute(FactoryChute chute, Dir facing)
     {
         if (chute == Chute) { MoveTo(Cell, facing); return; }
@@ -112,7 +102,6 @@ public class AutoBoxer : GridBuilding
         AttachTo(chute, facing);
     }
 
-    // Its teapot was moved: go along to the new bin cell
     public void FollowChute()
     {
         if (Chute != null) SetCell(Chute.OutputCell, Facing);
@@ -133,7 +122,6 @@ public class AutoBoxer : GridBuilding
         return tile != null && tile.AcceptsFrom(Facing.Opposite()) ? tile : null;
     }
 
-    // ---------- Teacups ----------
 
     private void SpawnCup()
     {
@@ -145,7 +133,6 @@ public class AutoBoxer : GridBuilding
         MagicFx.Burst(cup.transform.position + Vector3.up * 0.4f, 10, 0.4f, 0.8f);
     }
 
-    // The cup's look grows in (its colliders keep their size, so it measures itself right)
     private static IEnumerator PopIn(Box box)
     {
         Transform visual = box.transform.Find("Visual");
@@ -154,7 +141,7 @@ public class AutoBoxer : GridBuilding
         for (float time = 0f; time < 0.3f && visual != null; time += Time.deltaTime)
         {
             float t = time / 0.3f;
-            visual.localScale = full * (1f + 0.15f * Mathf.Sin(t * Mathf.PI)) * t;   // a little overshoot
+            visual.localScale = full * (1f + 0.15f * Mathf.Sin(t * Mathf.PI)) * t;
             yield return null;
         }
         if (visual != null) visual.localScale = full;
@@ -168,14 +155,12 @@ public class AutoBoxer : GridBuilding
             if (refillTimer >= BoxTime) { refillTimer = 0f; SpawnCup(); }
         }
 
-        // Toys from the bin (when it was placed) go into cups first, coming out of the spout like any other
         if (cup != null && pending.Count > 0 && !cup.IsFilled && !cup.IsCatching && !hatOnTheWay && Chute != null)
         {
             var (toy, quality) = pending.Dequeue();
             if (toy != null) Take(Chute, toy, quality);
         }
 
-        // A filled cup flies onto the belt when there's room (one cup in the air at a time)
         if (cup != null && cup.IsFilled && !cup.IsCatching && flyingCup == null)
         {
             ConveyorTile tile = OutputTile();
@@ -211,7 +196,6 @@ public class AutoBoxer : GridBuilding
             yield return null;
         }
 
-        // Onto the cards (if the belt filled up meanwhile, wait just above it)
         while (flying != null)
         {
             if (tile == null) { flying.Locked = false; if (flying.TryGetComponent(out Rigidbody rb)) rb.isKinematic = false; break; }
@@ -232,7 +216,6 @@ public class AutoBoxer : GridBuilding
     {
         FactoryChute chute = Chute;
         Detach();
-        // A filled cup that hasn't left yet gives its toy back to the bin; a cup in the air just drops
         if (cup != null)
         {
             if (cup.IsFilled && chute != null && cup.ContentsToy != null) chute.SpawnToy(cup.ContentsToy, cup.ContentsQuality);

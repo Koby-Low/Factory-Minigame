@@ -1,9 +1,5 @@
 using UnityEngine;
 
-// The little house a belt machine (splitter, merger) stands on: it sits on the cards and has a door on every side.
-// A door opens when a cup comes in through it or the machine sends a cup out of it, or when a cup on the belt just
-// outside is near; it closes again when no cup is near. Each door has its own Animator (states Closed and Open,
-// switched by its "Open" bool); this script only decides which doors should be open.
 [RequireComponent(typeof(ConveyorMachine))]
 public class MachineHouse : MonoBehaviour
 {
@@ -13,7 +9,7 @@ public class MachineHouse : MonoBehaviour
     [SerializeField] private float nearDistance = 0.8f;
 
     private ConveyorMachine machine;
-    private Vector3[] outward;   // each door's side, in the machine's own space
+    private Vector3[] outward;
     private bool[] isOpen;
 
     void Awake()
@@ -31,11 +27,10 @@ public class MachineHouse : MonoBehaviour
 
     void Update()
     {
-        if (ConveyorSystem.Instance == null || FactoryGrid.Instance == null) return;   // (while the scene unloads)
+        if (ConveyorSystem.Instance == null || FactoryGrid.Instance == null) return;
         ConveyorTile tile = machine.Tile;
         if (tile == null) return;
 
-        // Faster belts get faster doors, so a door is open before the cup gets there
         float speed = tile.Line != null ? tile.Line.Speed : 0f;
         float doorSpeed = Mathf.Max(1f, speed / ConveyorSystem.Instance.BaseSpeed * 0.6f);
         for (int i = 0; i < doors.Length; i++)
@@ -51,7 +46,6 @@ public class MachineHouse : MonoBehaviour
         }
     }
 
-    // Which grid side a door is on now (the machine turns with its belt)
     private Dir SideOf(int door)
     {
         Vector3 world = transform.TransformDirection(outward[door]);
@@ -67,7 +61,6 @@ public class MachineHouse : MonoBehaviour
 
     private bool ShouldOpen(ConveyorTile tile, Dir side)
     {
-        // Cups inside the house: coming in through this door, or sent out of it
         foreach (ConveyorItem item in tile.Items)
         {
             if (item == null) continue;
@@ -75,7 +68,6 @@ public class MachineHouse : MonoBehaviour
             if (item.ExitDecided && item.ExitSide == side) return true;
         }
 
-        // Cups on the belt just outside this door, coming or going
         ConveyorTile next = FactoryGrid.Instance.Get<ConveyorTile>(tile.Cell + side.Offset());
         if (next == null || next == tile) return false;
         Vector3 doorway = Flat(tile.EdgePoint(side));

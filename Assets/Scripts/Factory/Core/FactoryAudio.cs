@@ -1,14 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// The factory's sounds. Lives on the Factory object.
-//  - Ambient: a quiet loop in the background.
-//  - Cards: one card sound for all belts together (not one per card), once each time a card has slid by (a card
-//    length plus the gap between cards, at the belt speed), so faster belts play it more often, and a little higher;
-//    silent when there are no belts.
-//  - One-off sounds in the world (doors, the mirror, a hat out of the teapot): Play(sound, position).
-// The listener follows the player (turned the way the camera looks), so things near you are loudest, even though the
-// camera itself is high above the floor.
 public class FactoryAudio : MonoBehaviour
 {
     public enum Sound { DoorOpen, DoorClose, MirrorGood, MirrorBad, HatSpawn }
@@ -48,7 +40,6 @@ public class FactoryAudio : MonoBehaviour
     {
         Instance = this;
 
-        // One listener, on our own object (the camera's is switched off)
         foreach (AudioListener other in FindObjectsByType<AudioListener>()) other.enabled = false;
         listener = new GameObject("Audio Listener").transform;
         listener.SetParent(transform, false);
@@ -67,7 +58,6 @@ public class FactoryAudio : MonoBehaviour
         if (Instance == this) Instance = null;
     }
 
-    // A sound at a spot in the factory (a little different in pitch each time, so repeats don't sound the same)
     public static void Play(Sound sound, Vector3 position, float pitch = 1f)
     {
         if (Instance == null) return;
@@ -98,7 +88,6 @@ public class FactoryAudio : MonoBehaviour
 
     void LateUpdate()
     {
-        // The listener: at the player, facing the way the camera looks (so left and right on screen sound left and right)
         Camera cam = Camera.main;
         Vector3 at = listenerTarget != null ? listenerTarget.position : cam != null ? cam.transform.position : transform.position;
         float yaw = cam != null ? cam.transform.eulerAngles.y : 0f;
@@ -107,17 +96,16 @@ public class FactoryAudio : MonoBehaviour
         UpdateCards();
     }
 
-    // The cards: one sound for all belts each time a card has slid by, higher the faster they run
     private void UpdateCards()
     {
         if (card == null || ConveyorSystem.Instance == null) return;
         float speed = 0f;
         foreach (ConveyorLine line in ConveyorSystem.Instance.Lines)
             if (line != null && line.Tiles.Count > 0) speed = Mathf.Max(speed, line.Speed);
-        if (speed <= 0f) { cardTimer = 0f; return; }   // every belt stopped: no cards moving
+        if (speed <= 0f) { cardTimer = 0f; return; }
 
-        float faster = speed / Mathf.Max(0.01f, ConveyorSystem.Instance.BaseSpeed);   // 1 at base speed, 6 at the max
-        float interval = (ConveyorSystem.Instance.CardLength + ConveyorSystem.Instance.CardGap) / speed;   // one card sliding by
+        float faster = speed / Mathf.Max(0.01f, ConveyorSystem.Instance.BaseSpeed);
+        float interval = (ConveyorSystem.Instance.CardLength + ConveyorSystem.Instance.CardGap) / speed;
         cardTimer += Time.deltaTime;
         if (cardTimer < interval) return;
         cardTimer = Mathf.Min(cardTimer - interval, interval);
@@ -133,7 +121,6 @@ public class FactoryAudio : MonoBehaviour
         return source;
     }
 
-    // spatial 0 = the same everywhere (ambient, cards), 1 = fully in the world
     private AudioSource MakeSource(string name, float spatial)
     {
         var go = new GameObject(name);

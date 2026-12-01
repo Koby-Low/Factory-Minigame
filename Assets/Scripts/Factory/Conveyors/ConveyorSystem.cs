@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Runs all conveyors: moves the boxes every frame. Also builds new conveyor lines.
 public class ConveyorSystem : MonoBehaviour
 {
     public static ConveyorSystem Instance { get; private set; }
@@ -34,11 +33,10 @@ public class ConveyorSystem : MonoBehaviour
     public float CardWidth => FactoryGrid.Instance.CellSize * cardWidth;
     public float CardLength => CardWidth * cardAspect;
     public float CardGap => cardGap;
-    // A copy of the card material for this game: sliding it doesn't change the material file
     public Material CardMaterial { get; private set; }
 
     private readonly List<ConveyorTile> tiles = new List<ConveyorTile>();
-    private float stripLength;   // metres along the belt before the card strip repeats
+    private float stripLength;
     private float cardSlide;
 
     void Awake()
@@ -47,7 +45,6 @@ public class ConveyorSystem : MonoBehaviour
         if (cardMaterial != null) CardMaterial = new Material(cardMaterial);
     }
 
-    // The strip picture repeats every stripLength metres (FactoryGrid, which sets the card size, is ready by now)
     void Start()
     {
         stripLength = cardsInStrip * (CardLength + cardGap);
@@ -66,7 +63,6 @@ public class ConveyorSystem : MonoBehaviour
     public IReadOnlyList<ConveyorLine> Lines => lines;
     private readonly List<ConveyorLine> lines = new List<ConveyorLine>();
 
-    // Centre-to-centre distance two queued boxes keep
     public float Spacing(float lengthA, float lengthB) => (lengthA + lengthB) * 0.5f + queueGap;
 
     void Update()
@@ -74,7 +70,6 @@ public class ConveyorSystem : MonoBehaviour
         float dt = Time.deltaTime;
         for (int i = 0; i < tiles.Count; i++) tiles[i].Tick(dt);
 
-        // The cards slide along every belt at the (shared) belt speed
         if (CardMaterial != null && lines.Count > 0 && stripLength > 0f)
         {
             cardSlide = Mathf.Repeat(cardSlide - lines[0].Speed * dt / stripLength, 1f);
@@ -82,7 +77,6 @@ public class ConveyorSystem : MonoBehaviour
         }
     }
 
-    // ---------- Building lines ----------
 
     public ConveyorLine BuildLine(IReadOnlyList<TileSpec> specs)
     {
@@ -94,8 +88,6 @@ public class ConveyorSystem : MonoBehaviour
         return line;
     }
 
-    // The tiles for a drag from one cell to another: along the longer axis first, then a single bend.
-    // A one-cell "drag" points the way of `singleDirection`.
     public static List<TileSpec> PlanPath(Vector2Int from, Vector2Int to, Dir singleDirection)
     {
         var cells = new List<Vector2Int> { from };
@@ -125,7 +117,6 @@ public class ConveyorSystem : MonoBehaviour
             specs.Add(new TileSpec { cell = cells[i], inSide = inSide, outSide = outSide });
         }
 
-        // The first tile takes boxes from whatever already points into it (an existing belt end, a boxer, ...)
         TileSpec first = specs[0];
         for (int i = 0; i < 4; i++)
         {
@@ -138,10 +129,6 @@ public class ConveyorSystem : MonoBehaviour
         return specs;
     }
 
-    // What a conveyor drag will do: the new tiles to build, and the end pieces of existing lines it joins onto.
-    //  - Start the drag on the LAST piece of a line: that piece turns towards the new belt (the line carries on).
-    //  - End the drag on the FIRST piece of a line: that piece now takes boxes from the new belt (it feeds in).
-    //  - Over the middle of a line (or anything else): nothing can be built.
     public class LinePlan
     {
         public readonly List<TileSpec> NewTiles = new List<TileSpec>();
@@ -193,7 +180,6 @@ public class ConveyorSystem : MonoBehaviour
         return plan;
     }
 
-    // Builds what PlanDrag worked out
     public ConveyorLine BuildPlan(LinePlan plan)
     {
         if (plan.StartJoin != null) plan.StartJoin.SetSides(plan.StartJoin.InSide, plan.StartJoinOut);
@@ -201,7 +187,6 @@ public class ConveyorSystem : MonoBehaviour
         return BuildLine(plan.NewTiles);
     }
 
-    // Does whatever is in `cell` send boxes out towards `towards`?
     private static bool PointsInto(Vector2Int cell, Dir towards)
     {
         Component occupant = FactoryGrid.Instance.GetOccupant(cell);

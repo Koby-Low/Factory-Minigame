@@ -4,10 +4,10 @@ using UnityEngine;
 
 public enum PlaceKind
 {
-    Conveyor,     // click and drag a line of conveyor tiles
-    Building,     // placed on a free cell (shipping point, shredder, chute)
-    OnConveyor,   // placed on top of a straight conveyor tile (splitter, merger, sorter)
-    AtChute,      // placed where a chute drops its toys (automatic boxer)
+    Conveyor,
+    Building,
+    OnConveyor,
+    AtChute,
 }
 
 [Serializable]
@@ -31,8 +31,6 @@ public class ShopItem
     public bool SoldOut => maxPurchases > 0 && timesBought >= maxPurchases;
 }
 
-// The store: everything that can be bought. Everything is in the store from the start; the store (StoreUI) shows
-// it cheapest first, with what you can't afford yet in grey.
 public class Shop : MonoBehaviour
 {
     public static Shop Instance { get; private set; }
@@ -48,7 +46,6 @@ public class Shop : MonoBehaviour
 
     public void RegisterPurchase(ShopItem item) => item.timesBought++;
 
-    // For testing in the editor: right-click the Shop component
     [ContextMenu("Add 10000 money")]
     private void AddTestMoney()
     {

@@ -1,8 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// A conveyor line: the tiles placed in one click-and-drag. It runs at the belt speed, which is an upgrade shared by
-// all conveyor belts. Its CardRibbon draws the playing cards.
 public class ConveyorLine : FactoryComponent
 {
     private static int lineCounter;
@@ -47,17 +45,15 @@ public class ConveyorLine : FactoryComponent
             Tiles.Add(tile);
         }
 
-        gameObject.AddComponent<CardRibbon>();   // the playing cards
+        gameObject.AddComponent<CardRibbon>();
     }
 
     public override bool Owns(Component occupant) => occupant is ConveyorTile t && t.Line == this;
 
-    // This line and every line that passes cups to it or takes cups from it (directly or through a machine), and so
-    // on: they're moved together, so they stay connected
     public List<ConveyorLine> Connected()
     {
         var found = new List<ConveyorLine> { this };
-        for (int i = 0; i < found.Count; i++)   // the list grows while we go through it
+        for (int i = 0; i < found.Count; i++)
         {
             foreach (ConveyorTile tile in found[i].Tiles)
             {
@@ -72,7 +68,6 @@ public class ConveyorLine : FactoryComponent
         return found;
     }
 
-    // Does `from` send cups over its `side` edge into `to`?
     private static bool PassesTo(ConveyorTile from, ConveyorTile to, Dir side)
     {
         bool outputs = from.Machine != null ? from.Machine.CanOutputTo(side) : from.OutSide == side;
@@ -81,7 +76,6 @@ public class ConveyorLine : FactoryComponent
 
     public override List<Transform> MoveParts() => Connected().ConvertAll(l => l.transform);
 
-    // Moves the whole line by a number of cells (the caller checked the new cells are free)
     public void MoveBy(Vector2Int offset)
     {
         FactoryGrid grid = FactoryGrid.Instance;
@@ -99,7 +93,6 @@ public class ConveyorLine : FactoryComponent
         ConveyorSystem.Instance.Unregister(this);
     }
 
-    // Price of a line: each tile, bends cost a bit more
     public static float PriceOf(IReadOnlyList<TileSpec> specs, ShopItem item)
     {
         float total = 0f;
@@ -111,7 +104,7 @@ public class ConveyorLine : FactoryComponent
 public struct TileSpec
 {
     public Vector2Int cell;
-    public Dir inSide;    // the side boxes come in from
-    public Dir outSide;   // the side boxes leave from
+    public Dir inSide;
+    public Dir outSide;
     public bool IsBend => inSide != outSide.Opposite();
 }

@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// The bin a chute drops its toys into. Takes up the cell in front of the chute.
 public class ChuteBin : MonoBehaviour
 {
     public FactoryChute Chute { get; private set; }
@@ -17,7 +16,6 @@ public class ChuteBin : MonoBehaviour
         FactoryGrid.Instance.Occupy(cell, this);
     }
 
-    // Toys lying in (or just above) the bin
     public List<GameObject> GetToys()
     {
         float size = FactoryGrid.Instance.CellSize;
@@ -36,7 +34,6 @@ public class ChuteBin : MonoBehaviour
 
     public int CountToys() => GetToys().Count;
 
-    // An automatic boxer takes the bin's place
     public void SetReplaced(bool replaced)
     {
         gameObject.SetActive(!replaced);

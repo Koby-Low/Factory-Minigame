@@ -2,9 +2,6 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-// Boxes delivered here by a conveyor (from any side) are sold.
-// It's the looking-glass: it turns to face the next teacup coming in, and over the last stretch of belt the cup glides
-// into the glass, getting smaller, and is gone.
 public class ShippingPoint : GridBuilding, IItemReceiver
 {
     [Tooltip("The mirror (turns to face the cups).")]
@@ -25,7 +22,6 @@ public class ShippingPoint : GridBuilding, IItemReceiver
     private float flash;
     private Color glow;
     private MaterialPropertyBlock block;
-    // Cups gliding in, with their size before they started shrinking
     private readonly Dictionary<ConveyorItem, Vector3> gliding = new Dictionary<ConveyorItem, Vector3>();
     private readonly List<ConveyorItem> stillGliding = new List<ConveyorItem>();
 
@@ -47,7 +43,6 @@ public class ShippingPoint : GridBuilding, IItemReceiver
         bool empty = box == null || box.ContentsToy == null;
         if (empty) GameUI.Instance.Toast("An empty teacup! The customers are not amused.");
 
-        // Good and reduced hats sound good going through; damaged hats and empty cups sound bad
         bool bad = empty || box.ContentsQuality == ToyQuality.Damaged;
         FactoryAudio.Play(bad ? FactoryAudio.Sound.MirrorBad : FactoryAudio.Sound.MirrorGood, glass != null ? glass.bounds.center : transform.position);
 
@@ -60,7 +55,6 @@ public class ShippingPoint : GridBuilding, IItemReceiver
         if (mirror != null && FactoryGrid.Instance != null)
         {
             if (!aimed) { targetRotation = mirror.rotation; aimed = true; }
-            // Face the side whose next cup is closest to arriving
             float best = -1f;
             foreach (var (_, item, side) in Incoming())
             {
@@ -71,7 +65,6 @@ public class ShippingPoint : GridBuilding, IItemReceiver
             mirror.rotation = Quaternion.RotateTowards(mirror.rotation, targetRotation, turnSpeed * Time.deltaTime);
         }
 
-        // The glass lights up for a moment when a cup goes through
         if (glass != null)
         {
             flash = Mathf.MoveTowards(flash, 0f, Time.deltaTime * 1.5f);
@@ -82,7 +75,6 @@ public class ShippingPoint : GridBuilding, IItemReceiver
         }
     }
 
-    // After the belts have moved the cups: the ones on the last stretch towards the glass glide into it
     void LateUpdate()
     {
         stillGliding.Clear();
@@ -103,7 +95,6 @@ public class ShippingPoint : GridBuilding, IItemReceiver
                 item.transform.localScale = gliding[item] * Mathf.Lerp(1f, 0.15f, t * t);
             }
         }
-        // Cups that left the stretch without going through (taken off the belt, belt changed): back to full size
         if (gliding.Count == stillGliding.Count) return;
         foreach (ConveyorItem item in new List<ConveyorItem>(gliding.Keys))
         {
@@ -123,7 +114,6 @@ public class ShippingPoint : GridBuilding, IItemReceiver
         }
     }
 
-    // Cups on the four belts around it that are heading in here
     private IEnumerable<(ConveyorTile tile, ConveyorItem item, Dir side)> Incoming()
     {
         for (int i = 0; i < 4; i++)
@@ -136,7 +126,6 @@ public class ShippingPoint : GridBuilding, IItemReceiver
         }
     }
 
-    // Through the looking-glass: the cup (normally already small and at the glass) is gone with a sparkle
     private IEnumerator Swallow(GameObject cup)
     {
         foreach (Collider c in cup.GetComponentsInChildren<Collider>()) c.enabled = false;

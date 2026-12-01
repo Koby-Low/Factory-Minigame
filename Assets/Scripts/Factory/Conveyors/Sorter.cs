@@ -1,14 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Checks the hat in every teacup that passes, stamps the cup (good, golden, reduced or damaged) and sends it to one of
-// its exits (forward, left, right). Per exit you choose which kinds of cup go there (click the sorter to open its
-// settings); if several exits take a kind, they take turns. A reduced hat that went through a sorter doesn't make
-// customers unhappy, because its cup is stamped "reduced".
-// Looks like a hypnotising spiral just above the cards that keeps turning: each cup hops up onto it,
-// stays in the middle for scanTime while it spins round once, and hops back down onto the cards towards its exit.
-// The scan takes the same time however fast the belts are (and can't be upgraded), so a busy line needs a splitter
-// and several sorters or it backs up.
 public class Sorter : ConveyorMachine
 {
     public enum Kind { Good = 0, Reduced = 1, Damaged = 2 }
@@ -24,18 +16,16 @@ public class Sorter : ConveyorMachine
     [Tooltip("Distance along the belt from the spiral's middle (negative = before it) where a cup hops on, lands on the spiral, leaves its middle, and lands back on the cards.")]
     [SerializeField] private float hopOnStart = -1.7f, hopOnEnd = -0.3f, hopOffStart = 0.3f, hopOffEnd = 1.2f;
 
-    // rules[exit, kind]: exit 0 = forward, 1 = left, 2 = right
     private readonly bool[,] rules = { { true, true, true }, { true, true, true }, { true, true, true } };
 
     public override string GroupName => "Sorters";
     public int Sorted { get; private set; }
     public string Blocked { get; private set; } = "";
 
-    private ConveyorItem scanning;   // the cup waiting on the spiral
+    private ConveyorItem scanning;
     private float scanStarted;
-    private bool stamped;            // the waiting cup has been checked (it may still wait for a free exit)
+    private bool stamped;
 
-    // ---------- Rules (the toggles in the sorter's menu) ----------
 
     public Dir ExitDir(int exit) => exit == 0 ? Forward : exit == 1 ? Left : Right;
     public static string ExitName(int exit) => exit == 0 ? "Front exit" : exit == 1 ? "Left exit" : "Right exit";
@@ -50,7 +40,7 @@ public class Sorter : ConveyorMachine
         {
             case BoxStamp.Reduced: return Kind.Reduced;
             case BoxStamp.Damaged: return Kind.Damaged;
-            default: return Kind.Good;   // good, golden, or an empty cup
+            default: return Kind.Good;
         }
     }
 
@@ -59,9 +49,7 @@ public class Sorter : ConveyorMachine
     public override string Status =>
         (string.IsNullOrEmpty(Blocked) ? "Sorting" : Blocked) + $"\nChecks a teacup every {scanTime:0.#} s\nSorted: {Sorted}";
 
-    // ---------- Sorting ----------
 
-    // A cup in the middle waits there until it's been checked for scanTime, then goes to an exit that takes its kind
     public override Dir? ChooseExit(ConveyorItem item)
     {
         if (scanning != item) { scanning = item; scanStarted = Time.time; stamped = false; return null; }
@@ -76,14 +64,14 @@ public class Sorter : ConveyorMachine
 
         Dir? exitSide = PickExit(candidates, item);
         if (exitSide.HasValue) { scanning = null; Sorted++; }
-        return exitSide;   // null: no exit takes it, so it keeps waiting on the spiral
+        return exitSide;
     }
 
     private static void Stamp(Box box)
     {
         if (box == null) return;
         MagicFx.Burst(box.transform.position + Vector3.up * 0.4f, 10, 0.4f, 0.8f);
-        if (box.ContentsToy == null) return;   // nothing to check in an empty cup
+        if (box.ContentsToy == null) return;
 
         switch (box.ContentsQuality)
         {
@@ -94,15 +82,12 @@ public class Sorter : ConveyorMachine
         }
     }
 
-    // ---------- Looks ----------
 
     void Update()
     {
         if (spiral != null) spiral.Rotate(Vector3.up, spinSpeed * Time.deltaTime, Space.World);
     }
 
-    // After the belts have moved the cups: the ones coming up to the spiral (from the belt before it, too) hop onto it,
-    // spin, and hop off again towards their exit
     void LateUpdate()
     {
         if (Tile == null || spiral == null || ConveyorSystem.Instance == null || FactoryGrid.Instance == null) return;
@@ -115,12 +100,10 @@ public class Sorter : ConveyorMachine
                 Hop(before, item, item.Progress - before.Length - Tile.Half);
     }
 
-    // along: the cup's distance along the belt from the spiral's middle (negative = still coming)
     private void Hop(ConveyorTile tile, ConveyorItem item, float along)
     {
         if (along <= hopOnStart || along >= hopOffEnd) return;
 
-        // Where the belt has it (as ConveyorItem.SetPose puts it), and where it sits on the spiral
         Vector3 top = spiral.position + Vector3.up * spiralTop;
         Vector3 beltPoint = tile.PathPoint(item, out Vector3 direction);
         float bottom = item.Box != null ? item.Box.BottomOffset : 0f;
@@ -137,7 +120,6 @@ public class Sorter : ConveyorMachine
         }
         else if (along <= hopOffStart)
         {
-            // On the spiral: one turn while it's checked in the middle
             position = onSpiral;
             if (item == scanning) spin = 360f * Smooth((Time.time - scanStarted) / scanTime);
             else if (item.ExitDecided && along >= 0f) spin = 360f;

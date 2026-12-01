@@ -2,9 +2,6 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-// Destroys teacups and toys: no money, no effect on customer satisfaction.
-// Three ways in: click it while carrying something, drop something into the trigger on top of it (OnTriggerEnter),
-// or end a conveyor at it, so it shreds what the belt brings.
 public class ShredderMachine : GridBuilding, IItemReceiver
 {
     [SerializeField] private float baseShredTime = 1.5f;
@@ -46,15 +43,12 @@ public class ShredderMachine : GridBuilding, IItemReceiver
         }
     }
 
-    // ---------- From a conveyor ----------
 
     public bool CanReceive(ConveyorItem item, Dir fromSide) => queue.Count < capacity;
 
     public void Receive(ConveyorItem item) => Feed(item.gameObject);
 
-    // ---------- Dropped in ----------
 
-    // Something falls into the trigger on top (not while the player still carries it)
     void OnTriggerEnter(Collider other)
     {
         GameObject thing = null;
@@ -66,14 +60,12 @@ public class ShredderMachine : GridBuilding, IItemReceiver
         Feed(thing);
     }
 
-    // ---------- By hand ----------
 
     public bool Feed(GameObject obj)
     {
         if (obj == null || queue.Count >= capacity) return false;
         if (obj.TryGetComponent(out SpoutLaunch launch)) launch.CancelAndRestoreScale();
 
-        // Hide it inside the machine
         foreach (Collider c in obj.GetComponentsInChildren<Collider>()) c.enabled = false;
         foreach (Rigidbody rb in obj.GetComponentsInChildren<Rigidbody>()) rb.isKinematic = true;
         queue.Enqueue(obj);
@@ -89,7 +81,6 @@ public class ShredderMachine : GridBuilding, IItemReceiver
             GameObject obj = queue.Dequeue();
             if (obj == null) continue;
 
-            // Sink into the tree and shrink away. (A ragdoll's root isn't where the toy is, so move it by its centre.)
             Vector3 centre = CentreOf(obj);
             Vector3 offset = centre - obj.transform.position;
             Vector3 end = mouth != null ? mouth.position : transform.position + Vector3.up * 1.2f;

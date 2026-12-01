@@ -1,6 +1,5 @@
 using UnityEngine;
 
-// The four grid directions. North = +Z, East = +X.
 public enum Dir { North = 0, East = 1, South = 2, West = 3 }
 
 public static class DirUtil
@@ -28,7 +27,6 @@ public static class DirUtil
 
     public static Quaternion ToRotation(this Dir d) => Quaternion.Euler(0f, (int)d * 90f, 0f);
 
-    // Direction from one cell to a neighbouring cell
     public static Dir FromOffset(Vector2Int offset)
     {
         for (int i = 0; i < 4; i++) if (((Dir)i).Offset() == offset) return (Dir)i;

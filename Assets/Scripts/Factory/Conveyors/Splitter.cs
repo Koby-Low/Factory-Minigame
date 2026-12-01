@@ -1,5 +1,3 @@
-// Sends boxes out of up to three sides (forward, left, right), taking turns between the connected ones.
-// Looks like the Cheshire Cat standing over a little house with a door on every side (MachineHouse opens them).
 public class Splitter : ConveyorMachine
 {
     public override string GroupName => "Splitters";

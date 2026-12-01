@@ -2,8 +2,6 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-// One upgrade (e.g. "Belt speed", level 2 of 8). Upgrades are shared by every component of the same type:
-// upgrading "Belt speed" upgrades all conveyor belts.
 public class Upgrade
 {
     public string Name;
@@ -11,7 +9,6 @@ public class Upgrade
     public int MaxLevel;
     public float BaseCost;
     public float CostGrowth;
-    // Short text for the effect at a level, e.g. "1.4 m/s"
     public Func<int, string> Describe;
 
     public Upgrade(string name, int maxLevel, float baseCost, float costGrowth, Func<int, string> describe)
@@ -25,8 +22,6 @@ public class Upgrade
 
     public bool IsMaxed => Level >= MaxLevel;
 
-    // A value that goes from atStart (level 0) to atMax (the last level), by the same factor every level.
-    // Used for the speed upgrades, so the last levels make things extremely fast.
     public static float Curve(float atStart, float atMax, int level, int maxLevel) =>
         atStart * Mathf.Pow(atMax / atStart, Mathf.Clamp01(level / (float)Mathf.Max(1, maxLevel)));
     public float Cost => Mathf.Round(BaseCost * Mathf.Pow(CostGrowth, Level));
@@ -39,12 +34,10 @@ public class Upgrade
     }
 }
 
-// The upgrades of each type of component (one list per group name, shared by all of them)
 public static class UpgradeGroups
 {
     private static Dictionary<string, List<Upgrade>> groups = new Dictionary<string, List<Upgrade>>();
 
-    // Fresh upgrades every time Play mode starts
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetAll() => groups = new Dictionary<string, List<Upgrade>>();
 
@@ -59,8 +52,6 @@ public static class UpgradeGroups
     }
 }
 
-// Anything in the factory you can click: buildings, machines, conveyor lines, the box pile.
-// Components of the same type share one entry (and one set of upgrades) in the Upgrades tab.
 public abstract class FactoryComponent : MonoBehaviour
 {
     public static readonly List<FactoryComponent> All = new List<FactoryComponent>();
@@ -68,9 +59,7 @@ public abstract class FactoryComponent : MonoBehaviour
     [SerializeField] private string displayName = "Machine";
 
     public string DisplayName { get => displayName; set => displayName = value; }
-    // The shared entry in the Upgrades tab, e.g. "Conveyor belts"
     public virtual string GroupName => displayName;
-    // What was paid for it (part is given back when it's sold). Starting equipment is free.
     public float PaidPrice { get; set; }
 
     private List<Upgrade> upgrades;
@@ -82,14 +71,12 @@ public abstract class FactoryComponent : MonoBehaviour
     public virtual bool CanMove => true;
     public float Refund => Mathf.Floor(PaidPrice * 0.5f);
 
-    // Extra info about this one, shown in its menu under the name
     public virtual string Status => "";
 
     protected virtual void OnEnable() => All.Add(this);
 
     protected virtual void OnDisable() => All.Remove(this);
 
-    // Sells it: removes it from the factory and gives part of the money back
     public void Remove()
     {
         if (!CanRemove) return;
@@ -98,17 +85,13 @@ public abstract class FactoryComponent : MonoBehaviour
         Destroy(gameObject);
     }
 
-    // Free up cells, drop items, ... before it's destroyed
     protected virtual void OnRemoved() { }
 
-    // Does this component (or a part of it, like a line's tiles or a chute's bin) own that grid occupant?
     public virtual bool Owns(Component occupant) => occupant == this;
 
-    // Everything that is selected and moves together with this (a belt: every belt connected to it)
     public virtual List<Transform> MoveParts() => new List<Transform> { transform };
 }
 
-// A building that takes up one grid cell and faces a direction
 public abstract class GridBuilding : FactoryComponent
 {
     public Vector2Int Cell { get; private set; }
@@ -116,7 +99,6 @@ public abstract class GridBuilding : FactoryComponent
 
     public virtual void Place(Vector2Int cell, Dir facing) => SetCell(cell, facing);
 
-    // Moves it to another cell (the caller checked it's free)
     public virtual void MoveTo(Vector2Int cell, Dir facing)
     {
         FactoryGrid.Instance.Release(Cell, this);
@@ -137,15 +119,12 @@ public abstract class GridBuilding : FactoryComponent
     }
 }
 
-// A building that conveyors can deliver boxes to (shipping point, shredder)
 public interface IItemReceiver
 {
     bool CanReceive(ConveyorItem item, Dir fromSide);
     void Receive(ConveyorItem item);
 }
 
-// Physics layers: boxes, toys and conveyor belts go on "Items", which the player walks through
-// (so boxes can't push the player around or lift them up).
 public static class FactoryLayers
 {
     public const string ItemsName = "Items";
@@ -162,13 +141,11 @@ public static class FactoryLayers
     }
 }
 
-// Tints things (selected = blue, can't go here = red) without touching their materials
 public static class Highlight
 {
     public static readonly Color Selected = new Color(0.15f, 0.5f, 1f);
     public static readonly Color Invalid = new Color(1f, 0.25f, 0.2f);
 
-    // colour null = back to normal
     public static void Set(IEnumerable<Transform> parts, Color? colour)
     {
         var block = new MaterialPropertyBlock();
@@ -178,7 +155,7 @@ public static class Highlight
             foreach (Renderer r in part.GetComponentsInChildren<Renderer>())
             {
                 if (r is ParticleSystemRenderer) continue;
-                if (r.GetComponentInParent<Box>() != null) continue;   // cups (and their spiral) keep their own tint
+                if (r.GetComponentInParent<Box>() != null) continue;
                 if (colour.HasValue)
                 {
                     Color own = r.sharedMaterial != null && r.sharedMaterial.HasProperty("_BaseColor") ? r.sharedMaterial.GetColor("_BaseColor") : Color.white;

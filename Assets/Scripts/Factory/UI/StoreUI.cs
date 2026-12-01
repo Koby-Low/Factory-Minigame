@@ -3,11 +3,6 @@ using System.Linq;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-// The store panel (Game.uxml), opened with the Store button. Two tabs:
-//  - Store: a card per item (StoreCard.uxml): picture, name, price, what it does, and BUY. Cards you can't afford
-//    yet are grey, and the cheapest come first. Buying starts placing it (BuildController) and closes the panel.
-//  - Upgrades: a row per upgrade (UpgradeRow.uxml) of every kind of thing in your factory. Upgrades are shared:
-//    upgrading belt speed speeds up every belt.
 public class StoreUI : MonoBehaviour
 {
     public static StoreUI Instance { get; private set; }
@@ -19,7 +14,6 @@ public class StoreUI : MonoBehaviour
     private Button storeTab, upgradesTab;
     private bool showingUpgrades;
     private float refreshTimer;
-    // The BUY buttons on screen, so their text can follow the money without rebuilding the cards
     private readonly List<(VisualElement card, Button button, ShopItem item)> itemButtons = new List<(VisualElement, Button, ShopItem)>();
     private readonly List<(Button button, Upgrade upgrade)> upgradeButtons = new List<(Button, Upgrade)>();
 
@@ -68,7 +62,6 @@ public class StoreUI : MonoBehaviour
         else BuildStore();
     }
 
-    // Twice a second while open: the buttons follow the money ("TOO EXPENSIVE" until you can pay)
     void Update()
     {
         if (!IsOpen) return;
@@ -79,13 +72,12 @@ public class StoreUI : MonoBehaviour
         foreach (var (button, upgrade) in upgradeButtons) UpdateUpgradeButton(button, upgrade);
     }
 
-    // ---------- Store tab ----------
 
     private void BuildStore()
     {
         storeList.Clear();
         itemButtons.Clear();
-        foreach (ShopItem item in Shop.Instance.Items.OrderBy(i => i.price))   // cheapest first
+        foreach (ShopItem item in Shop.Instance.Items.OrderBy(i => i.price))
         {
             VisualElement card = cardTemplate.Instantiate();
             card.Q<Label>("card-name").text = item.displayName;
@@ -103,7 +95,6 @@ public class StoreUI : MonoBehaviour
         }
     }
 
-    // Grey (and no BUY) while you can't afford it or it's sold out
     private static void UpdateBuyButton(VisualElement card, Button buy, ShopItem item)
     {
         bool affordable = Economy.Instance.CanAfford(item.price);
@@ -112,7 +103,6 @@ public class StoreUI : MonoBehaviour
         card.Q<VisualElement>(className: "card").EnableInClassList("card--grey", !affordable || item.SoldOut);
     }
 
-    // ---------- Upgrades tab ----------
 
     private void BuildUpgrades()
     {
