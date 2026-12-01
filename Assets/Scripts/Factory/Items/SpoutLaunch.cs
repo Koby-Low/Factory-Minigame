@@ -128,4 +128,13 @@ public class SpoutLaunch : MonoBehaviour
         Destroy(this);
         onArrive?.Invoke(gameObject);
     }
+
+    // Stops the launch early and restores full size and physics (e.g. if picked up or caught mid-flight)
+    public void CancelAndRestoreScale()
+    {
+        StopAllCoroutines();
+        transform.localScale = fullScale;
+        SetPhysics(true);
+        Destroy(this);
+    }
 }

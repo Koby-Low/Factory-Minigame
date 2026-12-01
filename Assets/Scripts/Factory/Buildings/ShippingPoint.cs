@@ -124,7 +124,17 @@ public class ShippingPoint : GridBuilding, IItemReceiver
         foreach (ConveyorItem item in new List<ConveyorItem>(gliding.Keys))
         {
             if (stillGliding.Contains(item)) continue;
-            if (item != null) item.transform.localScale = gliding[item];
+            if (item != null)
+            {
+                Vector3 s = gliding[item];
+                Transform p = item.transform.parent;
+                item.transform.localScale = p != null
+                    ? new Vector3(
+                        Mathf.Abs(p.lossyScale.x) > 1e-5f ? s.x / p.lossyScale.x : s.x,
+                        Mathf.Abs(p.lossyScale.y) > 1e-5f ? s.y / p.lossyScale.y : s.y,
+                        Mathf.Abs(p.lossyScale.z) > 1e-5f ? s.z / p.lossyScale.z : s.z)
+                    : s;
+            }
             gliding.Remove(item);
         }
     }

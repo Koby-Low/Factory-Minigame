@@ -116,7 +116,7 @@ public class PlayerHands : MonoBehaviour
             Box newCup = pile.TakeBox(holdPoint.position);
             if (newCup != null) Hold(newCup.gameObject);
         }
-        else if (toy != null)
+        else if (toy != null && !toy.Locked)
         {
             if (!InReach(hit.point)) { TooFar(); return; }
             Hold(toy.gameObject);
@@ -212,7 +212,7 @@ public class PlayerHands : MonoBehaviour
         if (held == null)
         {
             if (t.GetComponentInParent<BoxPile>() != null) return "Click: take an empty teacup" + far;
-            if (t.GetComponentInParent<Toy>() != null) return "Click: pick up the top hat" + far;
+            if (t.GetComponentInParent<Toy>() is Toy hoverToy && !hoverToy.Locked) return "Click: pick up the top hat" + far;
             if (box != null && !box.Locked) return "Click: pick up the teacup" + far;
             FactoryComponent c = SelectableAt(t);
             return c != null ? $"Click: menu for {c.DisplayName}" : "";
@@ -252,6 +252,7 @@ public class PlayerHands : MonoBehaviour
     // Carried in front of the player: no physics while held
     private void Hold(GameObject obj)
     {
+        if (obj.TryGetComponent(out SpoutLaunch launch)) launch.CancelAndRestoreScale();
         held = obj;
         HeldObject = obj;
         foreach (Rigidbody rb in obj.GetComponentsInChildren<Rigidbody>()) rb.isKinematic = true;

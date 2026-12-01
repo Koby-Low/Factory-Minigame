@@ -58,7 +58,7 @@ public class ShredderMachine : GridBuilding, IItemReceiver
         GameObject thing = null;
         Toy toy = other.GetComponentInParent<Toy>();
         Box box = other.GetComponentInParent<Box>();
-        if (toy != null) thing = toy.gameObject;
+        if (toy != null && !toy.Locked) thing = toy.gameObject;
         else if (box != null && !box.Locked) thing = box.gameObject;
         if (thing == null || thing == PlayerHands.HeldObject || queue.Contains(thing)) return;
         Feed(thing);
@@ -69,6 +69,7 @@ public class ShredderMachine : GridBuilding, IItemReceiver
     public bool Feed(GameObject obj)
     {
         if (obj == null || queue.Count >= capacity) return false;
+        if (obj.TryGetComponent(out SpoutLaunch launch)) launch.CancelAndRestoreScale();
 
         // Hide it inside the machine
         foreach (Collider c in obj.GetComponentsInChildren<Collider>()) c.enabled = false;

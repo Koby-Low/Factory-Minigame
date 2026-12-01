@@ -29,7 +29,7 @@ public class ChuteBin : MonoBehaviour
         for (int i = 0; i < count; i++)
         {
             Toy toy = hits[i].GetComponentInParent<Toy>();
-            if (toy != null && toy.gameObject != PlayerHands.HeldObject && found.Add(toy.gameObject)) result.Add(toy.gameObject);
+            if (toy != null && !toy.Locked && toy.gameObject != PlayerHands.HeldObject && found.Add(toy.gameObject)) result.Add(toy.gameObject);
         }
         return result;
     }

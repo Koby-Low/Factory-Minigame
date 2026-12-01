@@ -47,6 +47,7 @@ public class Box : MonoBehaviour
 
     private Color tierColour = Color.white;
     private GameObject spiralMark;
+    private Toy catchingToy;
 
     void Awake()
     {
@@ -61,7 +62,7 @@ public class Box : MonoBehaviour
     {
         if (IsFilled || IsCatching) return;
         Toy toy = other.GetComponentInParent<Toy>();
-        if (toy == null || toy.gameObject == PlayerHands.HeldObject) return;   // not out of the player's hands
+        if (toy == null || toy.Locked || toy.gameObject == PlayerHands.HeldObject) return;   // not out of the player's hands
         StartCoroutine(CatchToy(toy.gameObject));
     }
 
@@ -84,7 +85,12 @@ public class Box : MonoBehaviour
     // The toy drops in from above, through the walls, then becomes part of the cup
     private IEnumerator CatchToy(GameObject toy)
     {
+        if (toy == null) yield break;
         IsCatching = true;
+        if (toy.TryGetComponent(out SpoutLaunch launch)) launch.CancelAndRestoreScale();
+        catchingToy = toy.GetComponent<Toy>();
+        if (catchingToy != null) catchingToy.Locked = true;
+
         SetPassesThroughWalls(toy, true);
         Rigidbody body = toy.GetComponent<Rigidbody>();
         if (body != null && !body.isKinematic) body.linearVelocity = Vector3.zero;
@@ -95,17 +101,32 @@ public class Box : MonoBehaviour
         if (toy != null)
         {
             SetPassesThroughWalls(toy, false);
-            TakeContentsFrom(toy);
+            if (toy == PlayerHands.HeldObject)
+            {
+                if (catchingToy != null) catchingToy.Locked = false;
+            }
+            else
+            {
+                TakeContentsFrom(toy);
+            }
         }
+        catchingToy = null;
         IsCatching = false;
+    }
+
+    void OnDestroy()
+    {
+        if (catchingToy != null) catchingToy.Locked = false;
     }
 
     // Remembers what the toy is, and shows it standing still inside the cup
     private void TakeContentsFrom(GameObject toy)
     {
+        if (toy.TryGetComponent(out SpoutLaunch launch)) launch.CancelAndRestoreScale();
         Toy info = toy.GetComponent<Toy>();
         ContentsToy = info != null ? info.Definition : null;
         ContentsQuality = info != null ? info.Quality : ToyQuality.Normal;
+        Vector3 baseScale = info != null ? info.BaseScale : Vector3.one;
         if (contentsAnchor == null) { Destroy(toy); return; }
 
         // No more physics or scripts on it: it's just a picture of the toy now
@@ -114,6 +135,7 @@ public class Box : MonoBehaviour
         foreach (MonoBehaviour m in toy.GetComponentsInChildren<MonoBehaviour>()) Destroy(m);
         toy.transform.SetParent(contentsAnchor, false);
         toy.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+        toy.transform.localScale = baseScale;
     }
 
     private void SetPassesThroughWalls(GameObject toy, bool passThrough)

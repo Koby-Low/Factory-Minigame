@@ -15,9 +15,12 @@ public class Toy : MonoBehaviour
 
     public ToyDefinition Definition { get => definition; set => definition = value; }
     public ToyQuality Quality { get; private set; } = ToyQuality.Normal;
+    public Vector3 BaseScale { get; private set; } = Vector3.one;
+    public bool Locked { get; set; }
 
     void Awake()
     {
+        BaseScale = transform.localScale;
         FactoryLayers.SetItemLayer(gameObject);   // the player walks through toys
     }
 
