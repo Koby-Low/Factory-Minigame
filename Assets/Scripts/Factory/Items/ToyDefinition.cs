@@ -1,17 +1,14 @@
 using UnityEngine;
 
-// One type of toy (for now only the top hat). Every toy of a type is worth the same and weighs the same,
-// unless it's reduced, damaged or golden.
+// One type of toy (for now only the top hat). Every toy of a type is worth the same, unless it's reduced, damaged or
+// golden.
 [CreateAssetMenu(fileName = "New Toy", menuName = "Toy Factory/Toy Definition")]
 public class ToyDefinition : ScriptableObject
 {
-    public string toyName = "Top hat";
     [Tooltip("The toy prefab (with a Toy component on its root).")]
     public GameObject prefab;
     [Tooltip("Sale price of a normal one, in euros.")]
     public float value = 10f;
-    [Tooltip("Heavier toys make cups on the belt get damaged more easily. 1 = normal.")]
-    public float weight = 1f;
 
     [Header("Looks per quality")]
     [Tooltip("A reduced toy has a small defect: it gets this tint.")]

@@ -64,7 +64,6 @@ public static class UpgradeGroups
 public abstract class FactoryComponent : MonoBehaviour
 {
     public static readonly List<FactoryComponent> All = new List<FactoryComponent>();
-    public static event Action ListChanged;
 
     [SerializeField] private string displayName = "Machine";
 
@@ -73,7 +72,6 @@ public abstract class FactoryComponent : MonoBehaviour
     public virtual string GroupName => displayName;
     // What was paid for it (part is given back when it's sold). Starting equipment is free.
     public float PaidPrice { get; set; }
-    public string ShopId { get; set; }
 
     private List<Upgrade> upgrades;
     public IReadOnlyList<Upgrade> Upgrades => upgrades ??= UpgradeGroups.Get(GroupName, CreateUpgrades);
@@ -84,20 +82,12 @@ public abstract class FactoryComponent : MonoBehaviour
     public virtual bool CanMove => true;
     public float Refund => Mathf.Floor(PaidPrice * 0.5f);
 
-    // Extra info about this one, shown in the Upgrades tab
+    // Extra info about this one, shown in its menu under the name
     public virtual string Status => "";
 
-    protected virtual void OnEnable()
-    {
-        All.Add(this);
-        ListChanged?.Invoke();
-    }
+    protected virtual void OnEnable() => All.Add(this);
 
-    protected virtual void OnDisable()
-    {
-        All.Remove(this);
-        ListChanged?.Invoke();
-    }
+    protected virtual void OnDisable() => All.Remove(this);
 
     // Sells it: removes it from the factory and gives part of the money back
     public void Remove()
@@ -187,8 +177,8 @@ public static class Highlight
             if (part == null) continue;
             foreach (Renderer r in part.GetComponentsInChildren<Renderer>())
             {
-                if (r is ParticleSystemRenderer || r.GetComponent<NoHighlight>() != null) continue;
-                if (r.GetComponentInParent<Box>() != null) continue;   // boxes keep their own tint
+                if (r is ParticleSystemRenderer) continue;
+                if (r.GetComponentInParent<Box>() != null) continue;   // cups (and their spiral) keep their own tint
                 if (colour.HasValue)
                 {
                     Color own = r.sharedMaterial != null && r.sharedMaterial.HasProperty("_BaseColor") ? r.sharedMaterial.GetColor("_BaseColor") : Color.white;

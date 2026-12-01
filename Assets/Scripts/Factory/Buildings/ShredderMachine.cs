@@ -12,6 +12,8 @@ public class ShredderMachine : GridBuilding, IItemReceiver
     [SerializeField] private float fastestShredTime = 0.1f;
     [Tooltip("How many boxes can wait inside.")]
     [SerializeField] private int capacity = 2;
+    [Tooltip("Where shredded things sink into (the dark plane inside the tree).")]
+    [SerializeField] private Transform mouth;
 
     public int Shredded { get; private set; }
 
@@ -87,10 +89,10 @@ public class ShredderMachine : GridBuilding, IItemReceiver
             GameObject obj = queue.Dequeue();
             if (obj == null) continue;
 
-            // Sink into the top and shrink away. (A ragdoll's root isn't where the toy is, so move it by its centre.)
+            // Sink into the tree and shrink away. (A ragdoll's root isn't where the toy is, so move it by its centre.)
             Vector3 centre = CentreOf(obj);
             Vector3 offset = centre - obj.transform.position;
-            Vector3 end = transform.position + Vector3.up * 1.2f;
+            Vector3 end = mouth != null ? mouth.position : transform.position + Vector3.up * 1.2f;
             Vector3 startScale = obj.transform.localScale;
             for (float t = 0f; t < ShredTime; t += Time.deltaTime)
             {

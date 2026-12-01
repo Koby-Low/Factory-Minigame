@@ -8,7 +8,7 @@ using UnityEngine.InputSystem;
 //  - Conveyor: click and drag from the start to the end cell (one bend at most). Each tile costs the tile price,
 //    bends cost a bit more. Start on the last piece of a line (or end on the first piece) to join onto it; over the
 //    middle of a line nothing is built.
-//  - Machines that go on a belt (splitter, merger, scanner, sorter): click a straight conveyor tile.
+//  - Machines that go on a belt (splitter, merger, sorter): click a straight conveyor tile.
 //  - Automatic boxer: click a chute's bin.
 //  - Other buildings: click a free cell.
 // After placing (or when it can't go there, or you can't pay) building stops: select it in the store again for another.
@@ -87,10 +87,8 @@ public class BuildController : MonoBehaviour
     public void Select(ShopItem item)
     {
         if (item == null || item == Selected) { Cancel(); return; }
-        float price = item.price;
-        if (!Economy.Instance.CanAfford(price)) { Toast($"You can't afford the {item.displayName} yet."); return; }
+        if (!Economy.Instance.CanAfford(item.price)) { Toast($"You can't afford the {item.displayName} yet."); return; }
         Cancel();
-        if (item.kind == PlaceKind.Expansion) { BuyExpansion(item); return; }
         Selected = item;
         ignoreClicksUntilFrame = Time.frameCount + 1;   // the click on the store button isn't a placement
     }
@@ -143,12 +141,8 @@ public class BuildController : MonoBehaviour
     // Drops the moved object: first back to where it was, then really moved (which places it properly)
     private void CommitMove(System.Action move)
     {
-        foreach (var (part, position, rotation) in moveOriginals)
-            if (part != null) part.SetPositionAndRotation(position, rotation);
-        SetMoveTint(null);
-        moveOriginals.Clear();
+        RestoreMovePreview();
         move();
-        Moving = null;
         Cancel();
     }
 
@@ -216,7 +210,6 @@ public class BuildController : MonoBehaviour
             if (!Economy.Instance.TrySpend(cost)) { Fail("Not enough money for that conveyor."); return; }
             ConveyorLine line = ConveyorSystem.Instance.BuildPlan(plan);
             line.PaidPrice = cost;
-            line.ShopId = Selected.id;
             Shop.Instance.RegisterPurchase(Selected);
             player.PlayBuild();
             Cancel();   // placed: back to normal
@@ -287,111 +280,72 @@ public class BuildController : MonoBehaviour
         Finish(building);
     }
 
-    private void BuyExpansion(ShopItem item)
-    {
-        if (!FactoryGrid.Instance.HasLockedArea) { Toast("The factory is already as big as it gets."); return; }
-        if (!Economy.Instance.TrySpend(item.price)) { Toast("Not enough money."); return; }
-        FactoryGrid.Instance.UnlockNextArea();
-        Shop.Instance.RegisterPurchase(item);
-        Toast("The factory got bigger!");
-    }
-
     // ---------- Moving ----------
 
     private void UpdateMove(Vector2Int cell, bool clickedNow)
     {
-        bool drop = moveByDrag ? clickReleased : clickedNow;
-        bool valid;
-        string problem = "";
         FactoryGrid grid = FactoryGrid.Instance;
-        bool FreeFor(Vector2Int c) => grid.IsBuildable(c) && (grid.GetOccupant(c) == null || Moving.Owns(grid.GetOccupant(c)));
+        Dir facing = rotation;
+        string problem = "";
+        System.Action move;   // what dropping it here does
 
         if (Moving is ConveyorLine line)
         {
             // The belt and every belt connected to it move together, so they stay connected
             List<ConveyorLine> group = line.Connected();
             Vector2Int offset = cell - moveGrabCell;
-            Vector3 shift = new Vector3(offset.x, 0f, offset.y) * grid.CellSize;
-            valid = true;
             foreach (ConveyorLine l in group)
                 foreach (ConveyorTile t in l.Tiles)
                 {
-                    Vector2Int c = t.Cell + offset;
-                    Component occupant = grid.GetOccupant(c);
-                    valid &= grid.IsBuildable(c) && (occupant == null || (occupant is ConveyorTile ot && group.Contains(ot.Line)));
+                    Component occupant = grid.GetOccupant(t.Cell + offset);
+                    bool ours = occupant == null || (occupant is ConveyorTile ot && group.Contains(ot.Line));
+                    if (!grid.IsBuildable(t.Cell + offset) || !ours) problem = "Something is in the way";
                 }
-            foreach (var (part, position, _) in moveOriginals)
-                if (part != null) part.position = position + shift;
-            if (!valid) problem = "Something is in the way";
-            if (drop)
-            {
-                if (!valid) { Fail("Can't move the conveyor there: something is in the way."); return; }
-                CommitMove(() => { if (offset != Vector2Int.zero) foreach (ConveyorLine l in group) l.MoveBy(offset); });
-                return;
-            }
+            Vector3 shift = new Vector3(offset.x, 0f, offset.y) * grid.CellSize;
+            foreach (var (part, position, _) in moveOriginals) if (part != null) part.position = position + shift;
+            move = () => { foreach (ConveyorLine l in group) l.MoveBy(offset); };
         }
         else if (Moving is ConveyorMachine machine)
         {
             ConveyorTile tile = grid.Get<ConveyorTile>(cell);
             problem = BeltProblem(tile, machine);
-            valid = problem == "";
             Preview(machine.transform, cell, tile != null ? tile.OutSide : machine.Tile.OutSide);
-            if (drop)
-            {
-                if (!valid) { Fail(problem + "."); return; }
-                CommitMove(() => { if (tile != machine.Tile) machine.MoveTo(tile); });
-                return;
-            }
+            move = () => { if (tile != machine.Tile) machine.MoveTo(tile); };
         }
         else if (Moving is AutoBoxer boxer)
         {
-            // Onto another chute's bin (or its own place, turned)
+            // Onto another teapot's bin (or its own place, turned)
             FactoryChute chute = AutoBoxer.ChuteAt(cell);
-            if (chute == null && boxer.Chute != null && cell == boxer.Cell) chute = boxer.Chute;
-            valid = chute != null;
-            problem = valid ? "" : "It has to go on a toy chute's bin";
-            Preview(boxer.transform, cell, rotation);
-            if (drop)
-            {
-                if (!valid) { Fail(problem + "."); return; }
-                Dir facing = rotation;
-                CommitMove(() => boxer.MoveToChute(chute, facing));
-                return;
-            }
-        }
-        else if (Moving is FactoryChute chuteBuilding)
-        {
-            valid = chuteBuilding.CanMoveTo(cell, rotation);
-            Preview(chuteBuilding.transform, cell, rotation);
-            if (chuteBuilding.Boxer != null) Preview(chuteBuilding.Boxer.transform, cell + rotation.Offset(), chuteBuilding.Boxer.Facing);
-            problem = valid ? "" : "Something is in the way";
-            if (drop)
-            {
-                if (!valid) { Fail("Can't move the chute there: something is in the way."); return; }
-                Dir facing = rotation;
-                CommitMove(() => chuteBuilding.MoveTo(cell, facing));
-                return;
-            }
+            if (chute == null && cell == boxer.Cell) chute = boxer.Chute;
+            if (chute == null) problem = "It has to go on a teapot's bin";
+            Preview(boxer.transform, cell, facing);
+            move = () => boxer.MoveToChute(chute, facing);
         }
         else if (Moving is GridBuilding building)
         {
-            valid = FreeFor(cell);
-            Preview(building.transform, cell, rotation);
-            problem = valid ? "" : "Something is in the way";
-            if (drop)
-            {
-                if (!valid) { Fail($"Can't move the {building.DisplayName} there: something is in the way."); return; }
-                Dir facing = rotation;
-                CommitMove(() => building.MoveTo(cell, facing));
-                return;
-            }
+            // A teapot also needs room for its bin; anything else just a free cell (its own counts as free)
+            FactoryChute teapot = building as FactoryChute;
+            Component occupant = grid.GetOccupant(cell);
+            bool free = teapot != null ? teapot.CanMoveTo(cell, facing) : grid.IsBuildable(cell) && (occupant == null || building.Owns(occupant));
+            if (!free) problem = "Something is in the way";
+            Preview(building.transform, cell, facing);
+            if (teapot != null && teapot.Boxer != null) Preview(teapot.Boxer.transform, cell + facing.Offset(), teapot.Boxer.Facing);
+            move = () => building.MoveTo(cell, facing);
         }
         else { Cancel(); return; }
+
+        bool valid = problem == "";
+        if (moveByDrag ? clickReleased : clickedNow)   // dropped here
+        {
+            if (valid) CommitMove(move);
+            else Fail($"Can't move the {Moving.DisplayName} there: {problem.ToLower()}.");
+            return;
+        }
 
         SetMoveTint(valid ? Highlight.Selected : Highlight.Invalid);
         string how = moveByDrag ? "Release to put it here" : "Click to put it here";
         string what = Moving is ConveyorLine cl && cl.Connected().Count > 1 ? $"{cl.Connected().Count} connected belts" : Moving.DisplayName;
-        Hint = $"Moving {what}: {how}{(problem != "" ? $"  ({problem})" : "")}.   R: turn   Right click: put it back";
+        Hint = $"Moving {what}: {how}{(valid ? "" : $"  ({problem})")}.   R: turn   Right click: put it back";
     }
 
     // Turns a building a quarter turn where it stands (a chute needs room for its bin on the new side)
@@ -417,7 +371,6 @@ public class BuildController : MonoBehaviour
     private void Finish(FactoryComponent component)
     {
         component.PaidPrice = Selected.price;
-        component.ShopId = Selected.id;
         Shop.Instance.RegisterPurchase(Selected);
         player.PlayBuild();
         Cancel();

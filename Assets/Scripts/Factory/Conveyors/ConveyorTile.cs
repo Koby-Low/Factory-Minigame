@@ -2,12 +2,11 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // One grid cell of conveyor belt. Boxes come in on one side (InSide) and leave on another (OutSide):
-// straight if those are opposite, a bend otherwise. A machine (splitter, scanner, ...) can sit on a straight tile
+// straight if those are opposite, a bend otherwise. A machine (splitter, merger, sorter) can sit on a straight tile
 // and decide where boxes go.
 //
 // Boxes follow a path from the middle of the entry edge to the centre of the cell, then to the middle of the exit
-// edge. They queue up behind each other: when the line is stopped or blocked they bunch up close together
-// (which is when they can get damaged).
+// edge. They queue up behind each other: when the line is stopped or blocked they bunch up close together.
 public class ConveyorTile : MonoBehaviour
 {
     public Vector2Int Cell { get; private set; }
@@ -107,12 +106,10 @@ public class ConveyorTile : MonoBehaviour
     public float ProgressNear(Vector3 world)
     {
         Vector3 entry = EdgePoint(InSide), exit = EdgePoint(OutSide);
-        float a = ProjectOnSegment(world, entry, Center) * Half;
-        float b = Half + ProjectOnSegment(world, Center, exit) * Half;
-        Vector3 pa = Vector3.Lerp(entry, Center, a / Half);
-        Vector3 pb = Vector3.Lerp(Center, exit, (b - Half) / Half);
+        float a = ProjectOnSegment(world, entry, Center), b = ProjectOnSegment(world, Center, exit);   // 0..1 along each half
         Vector3 flat = new Vector3(world.x, Center.y, world.z);
-        return (flat - pa).sqrMagnitude < (flat - pb).sqrMagnitude ? a : b;
+        bool firstHalf = (flat - Vector3.Lerp(entry, Center, a)).sqrMagnitude < (flat - Vector3.Lerp(Center, exit, b)).sqrMagnitude;
+        return firstHalf ? a * Half : Half + b * Half;
     }
 
     private static float ProjectOnSegment(Vector3 p, Vector3 a, Vector3 b)

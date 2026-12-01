@@ -2,14 +2,13 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-// What a scanner stamped on a teacup
+// What a sorter stamped on a teacup
 public enum BoxStamp { None, Good, Golden, Reduced, Damaged }
 
 // A teacup: what the factory packs a toy (a top hat) in, and what the belts carry and the mirror sells.
 //  - A toy dropped into the trigger above the cup falls in and stays visible inside (OnTriggerStay).
 //  - The automatic boxer puts a hat straight in (PutInDirectly).
-//  - On the belts a cup can get damaged by bumping into others, and a scanner stamps it. Discounted or damaged
-//    stamps show a turning spiral under the cup.
+//  - A sorter stamps it with the quality of its hat. Discounted or damaged stamps show a turning spiral under the cup.
 public class Box : MonoBehaviour
 {
     [Header("Catching a toy")]
@@ -31,12 +30,7 @@ public class Box : MonoBehaviour
     public ToyQuality ContentsQuality { get; private set; }
     public bool IsFilled => ContentsToy != null;
     public bool IsCatching { get; private set; }
-    // Bumped on a belt. The toy inside stays as it is.
-    public bool IsDamaged { get; private set; }
     public BoxStamp Stamp { get; private set; }
-    // Cup quality (from the Box quality upgrade): better cups get damaged less
-    public int Tier { get; private set; }
-    public float DamageResistance { get; private set; } = 1f;
     // Held by a machine (the automatic boxer's waiting cup): the player can't pick it up
     public bool Locked { get; set; }
     public Vector3 ContentsPoint => contentsAnchor != null ? contentsAnchor.position : transform.position + Vector3.up * 0.5f;
@@ -45,7 +39,6 @@ public class Box : MonoBehaviour
     public float BottomOffset { get; private set; }     // from the pivot down to the bottom
     public Vector2 HalfExtentsXZ { get; private set; }  // half width and half depth
 
-    private Color tierColour = Color.white;
     private GameObject spiralMark;
     private Toy catchingToy;
 
@@ -145,15 +138,7 @@ public class Box : MonoBehaviour
                 if (wall != null) Physics.IgnoreCollision(toyCollider, wall, passThrough);
     }
 
-    // ---------- Damage, stamp and quality ----------
-
-    public void MarkDamaged()
-    {
-        if (IsDamaged) return;
-        IsDamaged = true;
-        FactoryAudio.Play(FactoryAudio.Sound.CupBreak, transform.position);
-        RefreshLook();
-    }
+    // ---------- Stamp ----------
 
     public void SetStamp(BoxStamp stamp)
     {
@@ -161,38 +146,16 @@ public class Box : MonoBehaviour
         RefreshLook();
     }
 
-    public void SetTier(int tier, Color colour, float damageResistance)
-    {
-        Tier = tier;
-        tierColour = colour;
-        DamageResistance = damageResistance;
-        RefreshLook();
-    }
-
-    // The cup's colour shows its tier (darker when damaged); a discounted or damaged stamp adds the spiral
+    // A discounted (orange) or damaged (red) stamp shows a turning spiral under the cup
     private void RefreshLook()
     {
-        Color colour = IsDamaged ? tierColour * new Color(0.55f, 0.42f, 0.38f, 1f) : tierColour;
-        var block = new MaterialPropertyBlock();
-        foreach (Renderer r in GetComponentsInChildren<Renderer>())
-        {
-            if (spiralMark != null && r.gameObject == spiralMark) continue;
-            if (contentsAnchor != null && r.transform.IsChildOf(contentsAnchor)) continue;   // not the toy inside
-            Color own = r.sharedMaterial != null && r.sharedMaterial.HasProperty("_BaseColor") ? r.sharedMaterial.GetColor("_BaseColor") : Color.white;
-            r.GetPropertyBlock(block);
-            block.SetColor("_BaseColor", own * colour);
-            r.SetPropertyBlock(block);
-        }
-
         bool spiralled = Stamp == BoxStamp.Reduced || Stamp == BoxStamp.Damaged;
         if (spiralled && spiralMark == null && spiralMarkMaterial != null) spiralMark = MakeSpiralMark();
-        if (spiralMark != null)
-        {
-            spiralMark.SetActive(spiralled);
-            block.Clear();
-            block.SetColor("_BaseColor", Stamp == BoxStamp.Damaged ? new Color(1f, 0.15f, 0.25f, 0.95f) : new Color(1f, 0.6f, 0.12f, 0.95f));
-            spiralMark.GetComponent<Renderer>().SetPropertyBlock(block);
-        }
+        if (spiralMark == null) return;
+        spiralMark.SetActive(spiralled);
+        var block = new MaterialPropertyBlock();
+        block.SetColor("_BaseColor", Stamp == BoxStamp.Damaged ? new Color(1f, 0.15f, 0.25f, 0.95f) : new Color(1f, 0.6f, 0.12f, 0.95f));
+        spiralMark.GetComponent<Renderer>().SetPropertyBlock(block);
     }
 
     // A flat, turning spiral lying just above whatever the cup stands on
@@ -201,7 +164,6 @@ public class Box : MonoBehaviour
         GameObject mark = GameObject.CreatePrimitive(PrimitiveType.Quad);
         mark.name = "Spiral Mark";
         Destroy(mark.GetComponent<Collider>());
-        mark.AddComponent<NoHighlight>();
         mark.AddComponent<Spinner>().degreesPerSecond = 70f;
         mark.transform.SetParent(transform, false);
         mark.transform.localPosition = new Vector3(0f, -BottomOffset + 0.012f, 0f);

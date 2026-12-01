@@ -14,8 +14,7 @@ public class PauseController : MonoBehaviour
     private VisualElement pauseMenu, intro;
     private Button resumeButton, endGameButton, startButton;
 
-    private bool isPaused = false;
-    public bool IsPaused => isPaused;
+    private bool isPaused;
 
     void Awake()
     {

@@ -113,7 +113,7 @@
             <ui:Label text="Welcome to the Wonderland Toy Factory" class="title" />
             <ui:Label class="intro-text" text="The teapot pours top hats. Put each hat in a teacup and put the cup on the playing-card belt: the belt carries it to the looking-glass, which sells it." />
             <ui:Label class="intro-text intro-goal" text="Goal: earn as much money as you can. Everything you earn is your score." />
-            <ui:Label class="intro-text" text="Spend the money in the Store on belts, machines and upgrades, so the factory does the work for you. Keep the customers happy: damaged hats or cups, empty cups and discounted hats that weren't scanned make them unhappy, and then every sale earns less." />
+            <ui:Label class="intro-text" text="Spend the money in the Store on belts, machines and upgrades, so the factory does the work for you. Keep the customers happy: damaged hats, empty cups and discounted hats that didn't go through a sorter make them unhappy, and then every sale earns less." />
             <ui:Label class="intro-text" text="The game never ends by itself. When you want to stop, pause (Esc) and choose End game to see your score." />
             <ui:Label class="intro-controls" text="WASD walk · Shift run · Space jump · Left click pick up / use · Right click put down · R turn · Esc pause" />
             <ui:Button name="intro-start-button" text="Start" class="menu-button" />

@@ -75,7 +75,6 @@ public class ConveyorItem : MonoBehaviour
     public void SetPose(Vector3 beltPoint, Vector3 direction, float dt)
     {
         Vector3 position = beltPoint + Vector3.up * BottomOffset;
-        if (ConveyorSystem.Instance != null) position.y += ConveyorSystem.Instance.Wobble(beltPoint);   // bobs with the card under it
         Quaternion rotation = transform.rotation;
         if (direction.sqrMagnitude > 1e-6f)
         {

@@ -826,7 +826,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9a822b97d1646492ab1d1698b825215d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MachineHouse
-  floatingPart: {fileID: 363947888576677830}
   doors:
   - {fileID: 6979608144537478622}
   - {fileID: 552098332361494170}

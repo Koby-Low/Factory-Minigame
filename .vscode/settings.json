@@ -67,5 +67,5 @@
         "*.sln": "*.csproj",
         "*.slnx": "*.csproj"
     },
-    "dotnet.defaultSolution": "Factory-Minigame.slnx"
+    "dotnet.defaultSolution": "Toy Factory Minigame.slnx"
 }

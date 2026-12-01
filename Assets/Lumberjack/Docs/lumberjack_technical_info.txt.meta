@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: 8abd1a88e829c9c4e95e7f343f8209ee
+TextScriptImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 426636
+  packageName: Lumberjack character rigged UE compatible skeleton + hatchet
+  packageVersion: 1.0
+  assetPath: Assets/Lumberjack/Docs/lumberjack_technical_info.txt
+  uploadId: 1043084

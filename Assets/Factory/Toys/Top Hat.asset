@@ -12,10 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 880b67a26aeed48e4b03081f4d93a63d, type: 3}
   m_Name: Top Hat
   m_EditorClassIdentifier: Assembly-CSharp::ToyDefinition
-  toyName: Top Hat
   prefab: {fileID: 7825203223565825784, guid: 6d7de858480404477b3417637800b400, type: 3}
   value: 10
-  weight: 1
   reducedTint: {r: 1.5, g: 1.15, b: 0.75, a: 1}
   partThatGoesMissing: Band
   goldenMaterial: {fileID: 2100000, guid: 3a9161279431140d0b55edfd11408582, type: 2}

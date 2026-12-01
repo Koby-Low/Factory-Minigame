@@ -22,8 +22,6 @@ public class FactoryChute : GridBuilding
     [SerializeField] private ChuteBin binPrefab;
     [Tooltip("The chute waits while this many toys are lying in the bin.")]
     [SerializeField] private int binCapacity = 6;
-    [Tooltip("Height above the bin where toys appear (only used without a spout).")]
-    [SerializeField] private float dropHeight = 4f;
     [Tooltip("The tip of the spout, pointing the way toys come out (a child of the teapot model, so it follows the pour).")]
     [SerializeField] private Transform spout;
 
@@ -153,7 +151,7 @@ public class FactoryChute : GridBuilding
     // When it's upgraded to make toys quickly, the pour plays faster too.
     public void PlayPour()
     {
-        FactoryAudio.Play(FactoryAudio.Sound.HatSpawn, spout != null ? spout.position : transform.position);
+        FactoryAudio.Play(FactoryAudio.Sound.HatSpawn, spout.position);
         if (pourAnimator == null) return;
         pourAnimator.SetFloat("PourSpeed", 1f / Tempo);
         pourAnimator.SetTrigger("Pour");
@@ -161,23 +159,17 @@ public class FactoryChute : GridBuilding
 
     void Start()
     {
-        if (spout != null) MagicFx.Shimmer(spout, Vector3.zero, 1.5f, 0.15f);   // a little magic steam
+        MagicFx.Shimmer(spout, Vector3.zero, 1.5f, 0.15f);   // a little magic steam
     }
 
     // A toy comes out of the spout and falls into the bin
-    public GameObject SpawnToy(ToyDefinition toy, ToyQuality quality)
+    public void SpawnToy(ToyDefinition toy, ToyQuality quality)
     {
-        Vector3 bin = FactoryGrid.Instance.CellCenter(OutputCell);
-        if (spout == null)
-            return CreateToy(toy, quality, bin + Vector3.up * dropHeight + Random.insideUnitSphere * 0.2f, Random.rotation);
-
         GameObject go = CreateToy(toy, quality, spout.position, spout.rotation);
-        if (go != null)
-        {
-            PlayPour();
-            SpoutLaunch.ToLanding(go, spout, bin + Vector3.up * 0.3f + Random.insideUnitSphere * 0.12f, Tempo);
-        }
-        return go;
+        if (go == null) return;
+        PlayPour();
+        Vector3 landAt = FactoryGrid.Instance.CellCenter(OutputCell) + Vector3.up * 0.3f + Random.insideUnitSphere * 0.12f;
+        SpoutLaunch.ToLanding(go, spout, landAt, Tempo);
     }
 
     // Makes a toy of that type and quality (it isn't launched anywhere yet)

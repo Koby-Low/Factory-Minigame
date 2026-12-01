@@ -3,15 +3,15 @@ using UnityEngine;
 
 // The factory's sounds. Lives on the Factory object.
 //  - Ambient: a quiet loop in the background.
-//  - Cards: one card sound for all belts together (not one per card), once each time a whole card has come up out of
-//    the floor (a card length plus the gap between cards, at the belt speed), so faster belts play it more often, and
-//    a little higher; silent when every belt is stopped.
-//  - One-off sounds in the world (doors, a cup breaking, the mirror, a hat out of the teapot): Play(sound, position).
+//  - Cards: one card sound for all belts together (not one per card), once each time a card has slid by (a card
+//    length plus the gap between cards, at the belt speed), so faster belts play it more often, and a little higher;
+//    silent when there are no belts.
+//  - One-off sounds in the world (doors, the mirror, a hat out of the teapot): Play(sound, position).
 // The listener follows the player (turned the way the camera looks), so things near you are loudest, even though the
 // camera itself is high above the floor.
 public class FactoryAudio : MonoBehaviour
 {
-    public enum Sound { DoorOpen, DoorClose, CupBreak, MirrorGood, MirrorBad, HatSpawn }
+    public enum Sound { DoorOpen, DoorClose, MirrorGood, MirrorBad, HatSpawn }
 
     public static FactoryAudio Instance { get; private set; }
 
@@ -20,7 +20,6 @@ public class FactoryAudio : MonoBehaviour
     [SerializeField] private AudioClip card;
     [SerializeField] private AudioClip doorOpen;
     [SerializeField] private AudioClip doorClose;
-    [SerializeField] private AudioClip cupBreak;
     [SerializeField] private AudioClip mirrorGood;
     [SerializeField] private AudioClip mirrorBad;
     [SerializeField] private AudioClip hatSpawn;
@@ -29,7 +28,6 @@ public class FactoryAudio : MonoBehaviour
     [Range(0f, 1f)] [SerializeField] private float ambientVolume = 0.25f;
     [Range(0f, 1f)] [SerializeField] private float cardVolume = 0.3f;
     [Range(0f, 1f)] [SerializeField] private float doorVolume = 0.5f;
-    [Range(0f, 1f)] [SerializeField] private float breakVolume = 0.8f;
     [Range(0f, 1f)] [SerializeField] private float mirrorVolume = 0.7f;
     [Range(0f, 1f)] [SerializeField] private float hatVolume = 0.6f;
 
@@ -45,11 +43,6 @@ public class FactoryAudio : MonoBehaviour
     private readonly List<AudioSource> pool = new List<AudioSource>();
     private Transform listener;
     private float cardTimer;
-    private readonly int[] played = new int[6];
-
-    // How often each sound has played (and the card loop: CardsPlayed), for testing
-    public int TimesPlayed(Sound sound) => played[(int)sound];
-    public int CardsPlayed { get; private set; }
 
     void Awake()
     {
@@ -89,13 +82,11 @@ public class FactoryAudio : MonoBehaviour
         {
             case Sound.DoorOpen: clip = doorOpen; volume = doorVolume; break;
             case Sound.DoorClose: clip = doorClose; volume = doorVolume; break;
-            case Sound.CupBreak: clip = cupBreak; volume = breakVolume; break;
             case Sound.MirrorGood: clip = mirrorGood; volume = mirrorVolume; break;
             case Sound.MirrorBad: clip = mirrorBad; volume = mirrorVolume; break;
             default: clip = hatSpawn; volume = hatVolume; break;
         }
         if (clip == null) return;
-        played[(int)sound]++;
 
         AudioSource source = FreeSource();
         source.transform.position = position;
@@ -116,7 +107,7 @@ public class FactoryAudio : MonoBehaviour
         UpdateCards();
     }
 
-    // The cards: one sound for all belts each time a new card has fully come up, higher the faster they run
+    // The cards: one sound for all belts each time a card has slid by, higher the faster they run
     private void UpdateCards()
     {
         if (card == null || ConveyorSystem.Instance == null) return;
@@ -126,13 +117,12 @@ public class FactoryAudio : MonoBehaviour
         if (speed <= 0f) { cardTimer = 0f; return; }   // every belt stopped: no cards moving
 
         float faster = speed / Mathf.Max(0.01f, ConveyorSystem.Instance.BaseSpeed);   // 1 at base speed, 6 at the max
-        float interval = (ConveyorSystem.Instance.CardLength + ConveyorSystem.Instance.CardGap) / speed;   // one card coming up
+        float interval = (ConveyorSystem.Instance.CardLength + ConveyorSystem.Instance.CardGap) / speed;   // one card sliding by
         cardTimer += Time.deltaTime;
         if (cardTimer < interval) return;
         cardTimer = Mathf.Min(cardTimer - interval, interval);
         cardSource.pitch = Mathf.Pow(faster, 0.27f) * Random.Range(0.97f, 1.03f);
         cardSource.PlayOneShot(card, cardVolume);
-        CardsPlayed++;
     }
 
     private AudioSource FreeSource()

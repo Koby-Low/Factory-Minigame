@@ -2,7 +2,7 @@ using UnityEngine;
 
 // Little Wonderland sparkles, made from three particle prefabs (set up in the Particle System inspector):
 //  - Burst: a quick puff (a teacup landing on the cards, a hat popping out of the spout)
-//  - Shimmer: a gentle sparkle that stays somewhere (the card slots, the teapot's spout)
+//  - Shimmer: a gentle sparkle that stays somewhere (the teapot's spout)
 //  - Trail: sparkles left in the air behind something flying (the boxer's teacup)
 // Lives on the Factory object; the static methods can be called from anywhere.
 public class MagicFx : MonoBehaviour
