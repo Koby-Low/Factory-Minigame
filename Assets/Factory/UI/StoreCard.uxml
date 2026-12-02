@@ -1,13 +1,14 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
-    <ui:VisualElement class="card">
-        <ui:Label name="card-count" text="" class="card__count" />
-        <ui:VisualElement name="card-image" class="card__image" />
-        <ui:VisualElement class="card__title-row">
-            <ui:Label name="card-name" text="Tool name" class="card__name" />
-            <ui:Label name="card-price" text="330 €" class="card__price" />
+    <Style src="Wonderland.uss" />
+    <ui:VisualElement class="card" style="width: 284px; margin: 8px; padding: 9px;">
+        <ui:Label name="card-count" text="" style="font-size: 18px; color: #F6EFE1; -unity-text-align: middle-center; height: 24px;" />
+        <ui:VisualElement name="card-image" class="card__image" style="height: 200px; -unity-background-scale-mode: scale-to-fit;" />
+        <ui:VisualElement style="flex-direction: row; justify-content: space-between; margin-top: 10px; padding: 0 6px;">
+            <ui:Label name="card-name" text="Tool name" style="font-size: 21px; -unity-font-style: bold; color: #F6EFE1;" />
+            <ui:Label name="card-price" text="330 €" style="font-size: 21px; -unity-font-style: bold; color: #F6EFE1;" />
         </ui:VisualElement>
-        <ui:VisualElement class="card__line" />
-        <ui:Label name="card-description" text="Here is the description of what the tool can do" class="card__description" />
-        <ui:Button name="card-buy" text="BUY" class="card__buy" />
+        <ui:VisualElement style="height: 2px; margin: 6px 6px; background-color: #F6EFE1;" />
+        <ui:Label name="card-description" text="Here is the description of what the tool can do" style="font-size: 17px; color: #F6EFE1; white-space: normal; padding: 0 6px; height: 72px;" />
+        <ui:Button name="card-buy" text="BUY" class="card__buy" style="margin: 8px 6px 4px 6px; padding: 8px; font-size: 24px; -unity-font-style: bold; border-width: 0; border-radius: 2px; color: #2A1630;" />
     </ui:VisualElement>
 </ui:UXML>

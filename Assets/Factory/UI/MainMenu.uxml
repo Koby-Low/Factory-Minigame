@@ -1,13 +1,13 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <Style src="Wonderland.uss" />
-    <ui:VisualElement class="overlay" style="background-color: rgba(0, 0, 0, 0); align-items: flex-start; padding-left: 140px;">
-        <ui:VisualElement class="panel" style="align-items: center;">
-            <ui:Label text="Wonderland Toy Factory" class="title" />
-            <ui:Label text="Pour top hats, fill teacups and keep the customers smiling." class="subtitle" />
-            <ui:Button name="start-button" text="Start" class="menu-button" />
-            <ui:Button name="credits-button" text="Credits" class="menu-button" />
-            <ui:Button name="quit-button" text="Quit" class="menu-button" />
-            <ui:Label name="high-score-label" text="" class="subtitle" style="margin-top: 16px;" />
+    <ui:VisualElement style="position: absolute; left: 0; top: 0; right: 0; bottom: 0; justify-content: center; background-color: rgba(0, 0, 0, 0); align-items: flex-start; padding-left: 140px;">
+        <ui:VisualElement style="background-color: #F6EFE1; border-width: 10px; border-color: #6B2E8C; padding: 72px 48px 40px 48px; align-items: center;">
+            <ui:Label text="Wonderland Toy Factory" style="font-size: 64px; -unity-font-style: bold; color: #6B2E8C; -unity-text-align: middle-center; margin-bottom: 24px;" />
+            <ui:Label text="Pour top hats, fill teacups and keep the customers smiling." style="font-size: 24px; margin-bottom: 24px; -unity-text-align: middle-center;" />
+            <ui:Button name="start-button" text="Start" class="menu-button" style="min-width: 320px; margin: 8px; padding: 12px 24px; border-width: 4px; border-color: #6B2E8C; border-radius: 4px; font-size: 30px; -unity-font-style: bold; color: #2A1630;" />
+            <ui:Button name="credits-button" text="Credits" class="menu-button" style="min-width: 320px; margin: 8px; padding: 12px 24px; border-width: 4px; border-color: #6B2E8C; border-radius: 4px; font-size: 30px; -unity-font-style: bold; color: #2A1630;" />
+            <ui:Button name="quit-button" text="Quit" class="menu-button" style="min-width: 320px; margin: 8px; padding: 12px 24px; border-width: 4px; border-color: #6B2E8C; border-radius: 4px; font-size: 30px; -unity-font-style: bold; color: #2A1630;" />
+            <ui:Label name="high-score-label" text="" style="font-size: 24px; margin-bottom: 24px; -unity-text-align: middle-center; margin-top: 16px;" />
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

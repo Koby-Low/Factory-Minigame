@@ -2,132 +2,132 @@
     <Style src="Wonderland.uss" />
 
     <!-- HUD: doesn't catch clicks itself (picking-mode Ignore), only its buttons do -->
-    <ui:VisualElement name="hud" class="screen" picking-mode="Ignore">
-        <ui:VisualElement name="money-badge" class="badge top-left" picking-mode="Ignore">
-            <ui:VisualElement class="badge__hex" picking-mode="Ignore">
-                <ui:VisualElement class="badge__icon icon-coins" picking-mode="Ignore" />
+    <ui:VisualElement name="hud" picking-mode="Ignore" style="position: absolute; left: 0; top: 0; right: 0; bottom: 0;">
+        <ui:VisualElement name="money-badge" picking-mode="Ignore" style="position: absolute; flex-direction: row; align-items: center; left: 40px; top: 24px;">
+            <ui:VisualElement class="badge__hex" picking-mode="Ignore" style="width: 104px; height: 120px; -unity-background-scale-mode: stretch-to-fill; align-items: center; justify-content: center;">
+                <ui:VisualElement class="icon-coins" picking-mode="Ignore" style="width: 56px; height: 56px; -unity-background-scale-mode: scale-to-fit;" />
             </ui:VisualElement>
-            <ui:VisualElement class="badge__plate" picking-mode="Ignore">
-                <ui:Label name="money-label" text="0 €" class="badge__text" picking-mode="Ignore" />
+            <ui:VisualElement class="badge__plate" picking-mode="Ignore" style="height: 64px; margin-left: -20px; padding-left: 30px; padding-right: 36px; flex-direction: row; align-items: center; -unity-background-scale-mode: stretch-to-fill;">
+                <ui:Label name="money-label" text="0 €" picking-mode="Ignore" style="font-size: 32px; -unity-font-style: bold; color: #2A1630; margin: 0; padding: 0;" />
             </ui:VisualElement>
         </ui:VisualElement>
-        <ui:Label name="gain-label" text="+10 €" class="gain" picking-mode="Ignore" />
+        <ui:Label name="gain-label" text="+10 €" class="gain" picking-mode="Ignore" style="position: absolute; left: 176px; top: 132px; padding: 4px 14px; background-color: #F6EFE1; border-width: 3px; border-color: #6B2E8C; font-size: 28px; -unity-font-style: bold;" />
 
-        <ui:VisualElement name="satisfaction-badge" class="badge top-middle" picking-mode="Ignore">
-            <ui:VisualElement class="badge__hex" picking-mode="Ignore">
-                <ui:VisualElement name="smiley" class="badge__icon icon-smiley" picking-mode="Ignore" />
-                <ui:VisualElement name="smiley-sad" class="badge__icon icon-smiley-sad" picking-mode="Ignore" />
+        <ui:VisualElement name="satisfaction-badge" picking-mode="Ignore" style="position: absolute; flex-direction: row; align-items: center; left: 50%; top: 24px; translate: -50% 0;">
+            <ui:VisualElement class="badge__hex" picking-mode="Ignore" style="width: 104px; height: 120px; -unity-background-scale-mode: stretch-to-fill; align-items: center; justify-content: center;">
+                <ui:VisualElement name="smiley" class="icon-smiley" picking-mode="Ignore" style="width: 56px; height: 56px; -unity-background-scale-mode: scale-to-fit;" />
+                <ui:VisualElement name="smiley-sad" class="icon-smiley-sad" picking-mode="Ignore" style="width: 56px; height: 56px; -unity-background-scale-mode: scale-to-fit;" />
             </ui:VisualElement>
-            <ui:VisualElement class="badge__plate" picking-mode="Ignore">
-                <ui:Label name="satisfaction-label" text="50%" class="badge__text" picking-mode="Ignore" />
-                <ui:VisualElement class="satisfaction-bar" picking-mode="Ignore">
-                    <ui:VisualElement class="segment" picking-mode="Ignore" />
-                    <ui:VisualElement class="segment" picking-mode="Ignore" />
-                    <ui:VisualElement class="segment" picking-mode="Ignore" />
-                    <ui:VisualElement class="segment" picking-mode="Ignore" />
-                    <ui:VisualElement class="segment" picking-mode="Ignore" />
+            <ui:VisualElement class="badge__plate" picking-mode="Ignore" style="height: 64px; margin-left: -20px; padding-left: 30px; padding-right: 36px; flex-direction: row; align-items: center; -unity-background-scale-mode: stretch-to-fill;">
+                <ui:Label name="satisfaction-label" text="50%" picking-mode="Ignore" style="font-size: 32px; -unity-font-style: bold; color: #2A1630; margin: 0; padding: 0;" />
+                <ui:VisualElement picking-mode="Ignore" style="flex-direction: row; margin-left: 16px;">
+                    <ui:VisualElement class="segment" picking-mode="Ignore" style="width: 56px; height: 18px; margin-right: 4px; border-width: 3px; border-color: #2A1630; border-radius: 3px;" />
+                    <ui:VisualElement class="segment" picking-mode="Ignore" style="width: 56px; height: 18px; margin-right: 4px; border-width: 3px; border-color: #2A1630; border-radius: 3px;" />
+                    <ui:VisualElement class="segment" picking-mode="Ignore" style="width: 56px; height: 18px; margin-right: 4px; border-width: 3px; border-color: #2A1630; border-radius: 3px;" />
+                    <ui:VisualElement class="segment" picking-mode="Ignore" style="width: 56px; height: 18px; margin-right: 4px; border-width: 3px; border-color: #2A1630; border-radius: 3px;" />
+                    <ui:VisualElement class="segment" picking-mode="Ignore" style="width: 56px; height: 18px; margin-right: 4px; border-width: 3px; border-color: #2A1630; border-radius: 3px;" />
                 </ui:VisualElement>
-                <ui:Label name="level-label" text="Level 1" class="level" picking-mode="Ignore" />
+                <ui:Label name="level-label" text="Level 1" picking-mode="Ignore" style="font-size: 20px; margin-left: 16px; color: #4A1C63; -unity-font-style: bold;" />
             </ui:VisualElement>
         </ui:VisualElement>
 
-        <ui:Button name="pause-button" class="badge-button top-right">
-            <ui:VisualElement class="badge__hex" picking-mode="Ignore">
-                <ui:VisualElement class="badge__icon icon-pause" picking-mode="Ignore" />
+        <ui:Button name="pause-button" class="badge-button" style="position: absolute; flex-direction: row; align-items: center; background-color: rgba(0, 0, 0, 0); border-width: 0; padding: 0; margin: 0; right: 40px; top: 24px;">
+            <ui:VisualElement class="badge__hex" picking-mode="Ignore" style="width: 104px; height: 120px; -unity-background-scale-mode: stretch-to-fill; align-items: center; justify-content: center;">
+                <ui:VisualElement class="icon-pause" picking-mode="Ignore" style="width: 56px; height: 56px; -unity-background-scale-mode: scale-to-fit;" />
             </ui:VisualElement>
-            <ui:VisualElement class="badge__plate" picking-mode="Ignore">
-                <ui:Label text="Pause" class="badge__text" picking-mode="Ignore" />
-            </ui:VisualElement>
-        </ui:Button>
-
-        <ui:Button name="store-button" class="badge-button bottom-left">
-            <ui:VisualElement class="badge__hex" picking-mode="Ignore">
-                <ui:VisualElement class="badge__icon icon-store" picking-mode="Ignore" />
-            </ui:VisualElement>
-            <ui:VisualElement class="badge__plate" picking-mode="Ignore">
-                <ui:Label text="Store" class="badge__text" picking-mode="Ignore" />
+            <ui:VisualElement class="badge__plate" picking-mode="Ignore" style="height: 64px; margin-left: -20px; padding-left: 30px; padding-right: 36px; flex-direction: row; align-items: center; -unity-background-scale-mode: stretch-to-fill;">
+                <ui:Label text="Pause" picking-mode="Ignore" style="font-size: 32px; -unity-font-style: bold; color: #2A1630; margin: 0; padding: 0;" />
             </ui:VisualElement>
         </ui:Button>
 
-        <ui:Label name="toast-label" text="" class="toast" picking-mode="Ignore" />
-        <ui:Label name="hint-label" text="" class="hint" picking-mode="Ignore" />
+        <ui:Button name="store-button" class="badge-button" style="position: absolute; flex-direction: row; align-items: center; background-color: rgba(0, 0, 0, 0); border-width: 0; padding: 0; margin: 0; left: 40px; bottom: 24px;">
+            <ui:VisualElement class="badge__hex" picking-mode="Ignore" style="width: 104px; height: 120px; -unity-background-scale-mode: stretch-to-fill; align-items: center; justify-content: center;">
+                <ui:VisualElement class="icon-store" picking-mode="Ignore" style="width: 56px; height: 56px; -unity-background-scale-mode: scale-to-fit;" />
+            </ui:VisualElement>
+            <ui:VisualElement class="badge__plate" picking-mode="Ignore" style="height: 64px; margin-left: -20px; padding-left: 30px; padding-right: 36px; flex-direction: row; align-items: center; -unity-background-scale-mode: stretch-to-fill;">
+                <ui:Label text="Store" picking-mode="Ignore" style="font-size: 32px; -unity-font-style: bold; color: #2A1630; margin: 0; padding: 0;" />
+            </ui:VisualElement>
+        </ui:Button>
+
+        <ui:Label name="toast-label" text="" picking-mode="Ignore" style="position: absolute; left: 50%; top: 160px; translate: -50% 0; padding: 10px 24px; background-color: #F6EFE1; border-width: 3px; border-color: #6B2E8C; font-size: 24px;" />
+        <ui:Label name="hint-label" text="" picking-mode="Ignore" style="position: absolute; left: 50%; bottom: 32px; translate: -50% 0; padding: 8px 20px; background-color: rgba(246, 239, 225, 0.92); border-width: 3px; border-color: #6B2E8C; font-size: 22px;" />
     </ui:VisualElement>
 
     <!-- Store: the Store and Upgrades tabs -->
-    <ui:VisualElement name="store-panel" class="panel store-panel">
-        <ui:VisualElement class="tabs">
-            <ui:Button name="store-tab" class="badge-button tab tab--active">
-                <ui:VisualElement class="badge__hex" picking-mode="Ignore">
-                    <ui:VisualElement class="badge__icon icon-store" picking-mode="Ignore" />
+    <ui:VisualElement name="store-panel" style="background-color: #F6EFE1; border-width: 10px; border-color: #6B2E8C; padding: 72px 48px 40px 48px; position: absolute; left: 8%; right: 8%; top: 22%; padding-top: 64px;">
+        <ui:VisualElement style="position: absolute; left: -56px; top: -60px; flex-direction: row;">
+            <ui:Button name="store-tab" class="badge-button tab tab--active" style="flex-direction: row; align-items: center; background-color: rgba(0, 0, 0, 0); border-width: 0; padding: 0; margin: 0; position: relative; margin-right: 16px;">
+                <ui:VisualElement class="badge__hex" picking-mode="Ignore" style="width: 104px; height: 120px; -unity-background-scale-mode: stretch-to-fill; align-items: center; justify-content: center;">
+                    <ui:VisualElement class="icon-store" picking-mode="Ignore" style="width: 56px; height: 56px; -unity-background-scale-mode: scale-to-fit;" />
                 </ui:VisualElement>
-                <ui:VisualElement class="badge__plate" picking-mode="Ignore">
-                    <ui:Label text="Store" class="badge__text" picking-mode="Ignore" />
+                <ui:VisualElement class="badge__plate" picking-mode="Ignore" style="height: 64px; margin-left: -20px; padding-left: 30px; padding-right: 36px; flex-direction: row; align-items: center; -unity-background-scale-mode: stretch-to-fill;">
+                    <ui:Label text="Store" picking-mode="Ignore" style="font-size: 32px; -unity-font-style: bold; color: #2A1630; margin: 0; padding: 0;" />
                 </ui:VisualElement>
             </ui:Button>
-            <ui:Button name="upgrades-tab" class="badge-button tab">
-                <ui:VisualElement class="badge__hex" picking-mode="Ignore">
-                    <ui:VisualElement class="badge__icon icon-coins" picking-mode="Ignore" />
+            <ui:Button name="upgrades-tab" class="badge-button tab" style="flex-direction: row; align-items: center; background-color: rgba(0, 0, 0, 0); border-width: 0; padding: 0; margin: 0; position: relative; margin-right: 16px;">
+                <ui:VisualElement class="badge__hex" picking-mode="Ignore" style="width: 104px; height: 120px; -unity-background-scale-mode: stretch-to-fill; align-items: center; justify-content: center;">
+                    <ui:VisualElement class="icon-coins" picking-mode="Ignore" style="width: 56px; height: 56px; -unity-background-scale-mode: scale-to-fit;" />
                 </ui:VisualElement>
-                <ui:VisualElement class="badge__plate" picking-mode="Ignore">
-                    <ui:Label text="Upgrades" class="badge__text" picking-mode="Ignore" />
+                <ui:VisualElement class="badge__plate" picking-mode="Ignore" style="height: 64px; margin-left: -20px; padding-left: 30px; padding-right: 36px; flex-direction: row; align-items: center; -unity-background-scale-mode: stretch-to-fill;">
+                    <ui:Label text="Upgrades" picking-mode="Ignore" style="font-size: 32px; -unity-font-style: bold; color: #2A1630; margin: 0; padding: 0;" />
                 </ui:VisualElement>
             </ui:Button>
         </ui:VisualElement>
-        <ui:Button name="store-close-button" text="X" class="close-button" />
-        <ui:Label text="Sell enough hats to improve your factory!" class="subtitle" />
+        <ui:Button name="store-close-button" text="X" class="close-button" style="position: absolute; right: 12px; top: 12px; width: 52px; height: 52px; font-size: 30px; -unity-font-style: bold; border-width: 4px; border-color: #6B2E8C; color: #2A1630;" />
+        <ui:Label text="Sell enough hats to improve your factory!" style="font-size: 24px; margin-bottom: 24px; -unity-text-align: middle-center;" />
         <ui:ScrollView name="store-scroll" mode="Vertical" style="max-height: 560px;">
-            <ui:VisualElement name="store-list" class="card-row" />
+            <ui:VisualElement name="store-list" style="flex-direction: row; flex-wrap: wrap; justify-content: center;" />
             <ui:VisualElement name="upgrade-list" />
         </ui:ScrollView>
     </ui:VisualElement>
 
     <!-- The menu of a selected machine or belt -->
-    <ui:VisualElement name="machine-menu" class="machine-menu">
-        <ui:Label name="menu-title" text="Machine" class="menu-title" />
-        <ui:Label name="menu-status" text="" class="menu-status" />
+    <ui:VisualElement name="machine-menu" style="position: absolute; width: 380px; padding: 16px; background-color: #F6EFE1; border-width: 5px; border-color: #6B2E8C;">
+        <ui:Label name="menu-title" text="Machine" style="font-size: 26px; -unity-font-style: bold; color: #6B2E8C;" />
+        <ui:Label name="menu-status" text="" style="font-size: 17px; white-space: normal; margin-bottom: 8px;" />
         <ui:VisualElement name="menu-sorter-rules" />
-        <ui:VisualElement class="menu-row">
-            <ui:Button name="menu-upgrades-button" text="Upgrades" class="small-button" />
-            <ui:Button name="menu-move-button" text="Move" class="small-button" />
-            <ui:Button name="menu-sell-button" text="Sell" class="small-button" />
+        <ui:VisualElement class="menu-row" style="flex-direction: row; flex-wrap: wrap; align-items: center; font-size: 17px;">
+            <ui:Button name="menu-upgrades-button" text="Upgrades" class="small-button" style="margin: 4px; padding: 6px 14px; border-width: 3px; border-color: #6B2E8C; border-radius: 3px; font-size: 20px; color: #2A1630;" />
+            <ui:Button name="menu-move-button" text="Move" class="small-button" style="margin: 4px; padding: 6px 14px; border-width: 3px; border-color: #6B2E8C; border-radius: 3px; font-size: 20px; color: #2A1630;" />
+            <ui:Button name="menu-sell-button" text="Sell" class="small-button" style="margin: 4px; padding: 6px 14px; border-width: 3px; border-color: #6B2E8C; border-radius: 3px; font-size: 20px; color: #2A1630;" />
         </ui:VisualElement>
-        <ui:VisualElement name="menu-turn-row" class="menu-row">
-            <ui:Button name="menu-turn-left-button" text="« Turn left" class="small-button" />
-            <ui:Button name="menu-turn-right-button" text="Turn right »" class="small-button" />
+        <ui:VisualElement name="menu-turn-row" class="menu-row" style="flex-direction: row; flex-wrap: wrap; align-items: center; font-size: 17px;">
+            <ui:Button name="menu-turn-left-button" text="« Turn left" class="small-button" style="margin: 4px; padding: 6px 14px; border-width: 3px; border-color: #6B2E8C; border-radius: 3px; font-size: 20px; color: #2A1630;" />
+            <ui:Button name="menu-turn-right-button" text="Turn right »" class="small-button" style="margin: 4px; padding: 6px 14px; border-width: 3px; border-color: #6B2E8C; border-radius: 3px; font-size: 20px; color: #2A1630;" />
         </ui:VisualElement>
     </ui:VisualElement>
 
     <!-- Pause menu -->
-    <ui:VisualElement name="pause-menu" class="overlay">
-        <ui:VisualElement class="panel" style="align-items: center;">
-            <ui:Label text="Paused" class="title" />
-            <ui:Button name="resume-button" text="Resume" class="menu-button" />
-            <ui:Button name="end-game-button" text="End game" class="menu-button" />
-            <ui:Label text="Shows your score, then goes back to the main menu." class="menu-note" />
+    <ui:VisualElement name="pause-menu" style="position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: rgba(42, 22, 48, 0.55); align-items: center; justify-content: center;">
+        <ui:VisualElement style="background-color: #F6EFE1; border-width: 10px; border-color: #6B2E8C; padding: 72px 48px 40px 48px; align-items: center;">
+            <ui:Label text="Paused" style="font-size: 64px; -unity-font-style: bold; color: #6B2E8C; -unity-text-align: middle-center; margin-bottom: 24px;" />
+            <ui:Button name="resume-button" text="Resume" class="menu-button" style="min-width: 320px; margin: 8px; padding: 12px 24px; border-width: 4px; border-color: #6B2E8C; border-radius: 4px; font-size: 30px; -unity-font-style: bold; color: #2A1630;" />
+            <ui:Button name="end-game-button" text="End game" class="menu-button" style="min-width: 320px; margin: 8px; padding: 12px 24px; border-width: 4px; border-color: #6B2E8C; border-radius: 4px; font-size: 30px; -unity-font-style: bold; color: #2A1630;" />
+            <ui:Label text="Shows your score, then goes back to the main menu." style="font-size: 18px; color: #4A1C63; margin-top: -2px; margin-bottom: 8px;" />
         </ui:VisualElement>
     </ui:VisualElement>
 
     <!-- How to play: shown when the game starts (the game waits until you click Start) -->
-    <ui:VisualElement name="intro" class="overlay">
-        <ui:VisualElement class="panel intro-panel">
-            <ui:Label text="Welcome to the Wonderland Toy Factory" class="title" />
-            <ui:Label class="intro-text" text="The teapot pours top hats. Put each hat in a teacup and put the cup on the playing-card belt: the belt carries it to the looking-glass, which sells it." />
-            <ui:Label class="intro-text intro-goal" text="Goal: earn as much money as you can. Everything you earn is your score." />
-            <ui:Label class="intro-text" text="Spend the money in the Store on belts, machines and upgrades, so the factory does the work for you. Keep the customers happy: damaged hats, empty cups and discounted hats that didn't go through a sorter make them unhappy, and then every sale earns less." />
-            <ui:Label class="intro-text" text="The game never ends by itself. When you want to stop, pause (Esc) and choose End game to see your score." />
-            <ui:Label class="intro-controls" text="WASD walk · Shift run · Space jump · Left click pick up / use · Right click put down · R turn · Esc pause" />
-            <ui:Button name="intro-start-button" text="Start" class="menu-button" />
+    <ui:VisualElement name="intro" style="position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: rgba(42, 22, 48, 0.55); align-items: center; justify-content: center;">
+        <ui:VisualElement style="background-color: #F6EFE1; border-width: 10px; border-color: #6B2E8C; padding: 40px 48px 40px 48px; width: 1100px;">
+            <ui:Label text="Welcome to the Wonderland Toy Factory" style="font-size: 48px; white-space: normal; -unity-font-style: bold; color: #6B2E8C; -unity-text-align: middle-center; margin-bottom: 24px;" />
+            <ui:Label text="The teapot pours top hats. Put each hat in a teacup and put the cup on the playing-card belt: the belt carries it to the looking-glass, which sells it." style="font-size: 24px; white-space: normal; margin-bottom: 14px;" />
+            <ui:Label text="Goal: earn as much money as you can. Everything you earn is your score." style="font-size: 28px; white-space: normal; margin-bottom: 14px; -unity-font-style: bold; color: #6B2E8C;" />
+            <ui:Label text="Spend the money in the Store on belts, machines and upgrades, so the factory does the work for you. Keep the customers happy: damaged hats, empty cups and discounted hats that didn't go through a sorter make them unhappy, and then every sale earns less." style="font-size: 24px; white-space: normal; margin-bottom: 14px;" />
+            <ui:Label text="The game never ends by itself. When you want to stop, pause (Esc) and choose End game to see your score." style="font-size: 24px; white-space: normal; margin-bottom: 14px;" />
+            <ui:Label text="WASD walk · Shift run · Space jump · Left click pick up / use · Right click put down · R turn · Esc pause" style="font-size: 20px; white-space: normal; color: #4A1C63; -unity-text-align: middle-center; margin: 8px 0 16px 0;" />
+            <ui:Button name="intro-start-button" text="Start" class="menu-button" style="min-width: 320px; margin: 8px; padding: 12px 24px; border-width: 4px; border-color: #6B2E8C; border-radius: 4px; font-size: 30px; -unity-font-style: bold; color: #2A1630; align-self: center;" />
         </ui:VisualElement>
     </ui:VisualElement>
 
     <!-- End screen: the score and stats -->
-    <ui:VisualElement name="end-screen" class="overlay">
-        <ui:VisualElement class="panel" style="align-items: center;">
-            <ui:Label text="Closing time!" class="title" />
-            <ui:Label name="end-score-label" text="Score: 0 €" class="end-score" />
-            <ui:Label name="end-high-score-label" text="" class="subtitle" />
-            <ui:Label name="end-stats-label" text="" class="end-stats" />
-            <ui:Button name="end-main-menu-button" text="Back to main menu" class="menu-button" />
+    <ui:VisualElement name="end-screen" style="position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: rgba(42, 22, 48, 0.55); align-items: center; justify-content: center;">
+        <ui:VisualElement style="background-color: #F6EFE1; border-width: 10px; border-color: #6B2E8C; padding: 72px 48px 40px 48px; align-items: center;">
+            <ui:Label text="Closing time!" style="font-size: 64px; -unity-font-style: bold; color: #6B2E8C; -unity-text-align: middle-center; margin-bottom: 24px;" />
+            <ui:Label name="end-score-label" text="Score: 0 €" style="font-size: 48px; -unity-font-style: bold; color: #6B2E8C; -unity-text-align: middle-center;" />
+            <ui:Label name="end-high-score-label" text="" style="font-size: 24px; margin-bottom: 24px; -unity-text-align: middle-center;" />
+            <ui:Label name="end-stats-label" text="" style="font-size: 26px; margin: 20px 0;" />
+            <ui:Button name="end-main-menu-button" text="Back to main menu" class="menu-button" style="min-width: 320px; margin: 8px; padding: 12px 24px; border-width: 4px; border-color: #6B2E8C; border-radius: 4px; font-size: 30px; -unity-font-style: bold; color: #2A1630;" />
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>
